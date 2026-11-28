@@ -18,6 +18,9 @@ Thumbs.db
 *.swp
 *.swo
 
+# WorkBuddy local workspace data (agent memory and daily logs)
+.workbuddy/
+
 # Generated
 migrate.mjs
 fix-vue-syntax.mjs

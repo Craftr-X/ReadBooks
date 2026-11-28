@@ -12,6 +12,7 @@ import FontSizeControl from './components/FontSizeControl.vue'
 import { installImageFallback } from './imageFallback'
 import { installImageZoom } from './imageZoom'
 import { installSidebarAutoExpand } from './sidebarAutoExpand'
+import { installVercount } from './vercount'
 
 export default {
   extends: DefaultTheme,
@@ -34,5 +35,7 @@ export default {
     installImageFallback()
     installImageZoom(router)
     installSidebarAutoExpand(router)
+    // 访问量统计：挂在最后，保持 onAfterRouteChange 钩子链完整
+    installVercount(router)
   }
 } satisfies Theme
