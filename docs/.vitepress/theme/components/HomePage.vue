@@ -50,6 +50,19 @@ const stats = computed(() => [
         <span class="stat-value">{{ item.value }}</span>
         <span class="stat-label">{{ item.label }}</span>
       </div>
+      <!-- 访问量（Vercount，见 theme/vercount.ts）：脚本按 ID 回填数字。
+           数组驱动卡片用 {{ }} 插值会转义 HTML，无法内嵌 span，故手写同款卡片；
+           span 无响应式绑定，Vue 不会重渲染覆盖脚本回填的数字 -->
+      <div class="stat-card">
+        <span class="stat-icon">👁️</span>
+        <span class="stat-value"><span id="vercount_value_site_pv">…</span></span>
+        <span class="stat-label">累计访问</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-icon">👣</span>
+        <span class="stat-value"><span id="vercount_value_site_uv">…</span></span>
+        <span class="stat-label">访客数</span>
+      </div>
     </div>
 
     <!-- 技术小册区 -->
