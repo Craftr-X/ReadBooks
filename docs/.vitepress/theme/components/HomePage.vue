@@ -4,8 +4,8 @@ import { useData } from 'vitepress'
 import books from '../../../../books.json'
 import contentStats from '../../../../content-stats.json'
 import { groupBooks, type BookEntry } from '../../genres'
-// formatMinutes 与统计页共用同一实现，保证两页时长文案口径一致
-import { formatMinutes } from '../statsCore.mjs'
+// formatMinutes / splitDuration 与统计页共用同一实现，保证两页时长文案口径一致
+import { formatMinutes, splitDuration } from '../statsCore.mjs'
 import ContinueReading from './ContinueReading.vue'
 
 const { site } = useData()
@@ -34,7 +34,8 @@ const stats = computed(() => [
   { label: '技术小册', value: booklets.value, icon: '📚' },
   { label: '电子书', value: ebooks.value, icon: '📖' },
   { label: '文章收藏', value: linkCollections.value, icon: '📝' },
-  { label: '总阅读时长', value: formatMinutes(contentStats.totalReadingMinutes), icon: '⏱' },
+  // 单位缩小一半：6 列布局下每张卡只有约 127px 宽，28px 的「268 小时」放不下
+  { label: '总阅读时长', ...splitDuration(formatMinutes(contentStats.totalReadingMinutes)), icon: '⏱' },
 ])
 </script>
 
@@ -47,11 +48,11 @@ const stats = computed(() => [
     <div class="home-stats">
       <div v-for="item in stats" :key="item.label" class="stat-card">
         <span class="stat-icon">{{ item.icon }}</span>
-        <span class="stat-value">{{ item.value }}</span>
+        <span class="stat-value">{{ item.value }}<span v-if="item.unit" class="stat-unit">{{ item.unit }}</span></span>
         <span class="stat-label">{{ item.label }}</span>
       </div>
       <!-- 访问量（Vercount，见 theme/vercount.ts）：脚本按 ID 回填数字。
-           数组驱动卡片用 {{ }} 插值会转义 HTML，无法内嵌 span，故手写同款卡片；
+           数组驱动卡片用 {{ }} 插值会转义 HTML，无法内嵌带 id 的 span，故手写同款卡片；
            span 无响应式绑定，Vue 不会重渲染覆盖脚本回填的数字 -->
       <div class="stat-card">
         <span class="stat-icon">👁️</span>
@@ -162,25 +163,27 @@ const stats = computed(() => [
   padding: 0 24px 48px;
 }
 
-/* ========== 统计卡片 ========== */
+/* ========== 统计卡片 ==========
+ * 列数写死（≥1024px 6 列、641–1023px 3 列、≤640px 2 列）而不用 flex-wrap：
+ * 自动换行在 768–1023px 窗口会排出 4+2。
+ * 卡片在 .vp-doc 内会继承正文 1.9 的行高，图标与数字需逐层复位才不会被撑高 */
 .home-stats {
-  display: flex;
-  justify-content: center;
-  gap: 24px;
-  padding: 40px 20px 16px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 16px;
+  padding: 40px 0 16px;
 }
 
 .stat-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 24px 32px;
+  gap: 6px;
+  padding: 20px 16px;
   background: var(--vp-c-bg-soft);
   border: 1px solid var(--vp-c-divider);
   border-radius: 16px;
-  min-width: 140px;
+  line-height: 1.2;
   transition: all 0.3s ease;
 }
 
@@ -192,21 +195,32 @@ const stats = computed(() => [
 
 .stat-icon {
   font-size: 32px;
+  line-height: 1;
 }
 
 .stat-value {
   font-size: 28px;
   font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
   background: linear-gradient(135deg, var(--vp-c-brand-1), #06b6d4);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
+/* 时长文案的单位（小时、分）只有数值的一半大 */
+.stat-unit {
+  margin-left: 3px;
+  font-size: 0.55em;
+  font-weight: 600;
+}
+
 .stat-label {
   font-size: 14px;
   color: var(--vp-c-text-2);
   font-weight: 500;
+  white-space: nowrap;
 }
 
 /* ========== 书籍分区 ========== */
@@ -359,6 +373,12 @@ const stats = computed(() => [
 }
 
 /* ========== 响应式 ========== */
+@media (max-width: 1023px) {
+  .home-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 768px) {
   .home-section {
     padding: 0 16px 32px;
@@ -366,12 +386,11 @@ const stats = computed(() => [
 
   .home-stats {
     gap: 12px;
-    padding: 24px 12px 12px;
+    padding: 24px 0 12px;
   }
 
   .stat-card {
-    min-width: 120px;
-    padding: 16px 20px;
+    padding: 16px 14px;
   }
 
   .stat-value {
@@ -385,6 +404,12 @@ const stats = computed(() => [
   .book-grid {
     grid-template-columns: 1fr;
     gap: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .home-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>
