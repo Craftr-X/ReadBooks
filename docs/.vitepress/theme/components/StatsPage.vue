@@ -2,7 +2,7 @@
 import { useData } from 'vitepress'
 import books from '../../../../books.json'
 import contentStats from '../../../../content-stats.json'
-import { categoryStats, formatMinutes } from '../statsCore.mjs'
+import { categoryStats, formatMinutes, splitDuration } from '../statsCore.mjs'
 
 const { site } = useData()
 const base = site.value.base
@@ -14,7 +14,8 @@ const summary = [
   { label: '总书籍', value: stats.total, icon: '📚' },
   { label: '展示分类', value: stats.group.length + stats.top.length + stats.link.length, icon: '🏷️' },
   { label: '章节总数', value: contentStats.chapterCount, icon: '📄' },
-  { label: '总阅读时长', value: formatMinutes(contentStats.totalReadingMinutes), icon: '⏱' },
+  // 单位缩小一半，窄格里才放得下「268 小时」
+  { label: '总阅读时长', ...splitDuration(formatMinutes(contentStats.totalReadingMinutes)), icon: '⏱' },
 ]
 
 // 每分区一条数据源：count 供分区标题、max 供比例条按分区内最大值归一化
@@ -31,14 +32,14 @@ const sections = [
 
 <template>
   <div class="stats-page">
-    <!-- 全站汇总 -->
+    <!-- 全站汇总：6 个数字并成一条，格间用细分隔线 -->
     <div class="home-stats">
       <div v-for="item in summary" :key="item.label" class="stat-card">
         <span class="stat-icon">{{ item.icon }}</span>
-        <span class="stat-value">{{ item.value }}</span>
+        <span class="stat-value">{{ item.value }}<span v-if="item.unit" class="stat-unit">{{ item.unit }}</span></span>
         <span class="stat-label">{{ item.label }}</span>
       </div>
-      <!-- 访问量（Vercount，见 theme/vercount.ts）：与首页同款卡片、同 ID 同口径；
+      <!-- 访问量（Vercount，见 theme/vercount.ts）：与首页同一组 ID、同口径；
            span 无响应式绑定，Vue 不会重渲染覆盖脚本回填的数字 -->
       <div class="stat-card">
         <span class="stat-icon">👁️</span>
@@ -74,50 +75,64 @@ const sections = [
 </template>
 
 <style scoped>
-/* ========== 汇总卡片（与 HomePage 统计卡同风格） ==========
- * doc 布局内容区较窄，用自适应网格保证桌面端 4 张卡单行等宽，窄屏自动换行 */
+/* ========== 汇总数字条 ==========
+ * 6 个数字并成一整条：底色/描边/圆角挂在容器上，格子间只留一道分隔线；
+ * overflow: hidden 把过长的数字裁在条内。列数写死而不用 auto-fit：内容区宽
+ * 688px（960–1439px 窗口）或 720px（≥1440px）时 auto-fit 会排出 4 列或 5 列，
+ * 6 格必然落单。
+ * 格子在 .vp-doc 内会继承正文 1.9 的行高，图标与数字需逐层复位才不会被撑高 */
 .home-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 16px;
-  padding: 24px 0 8px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  overflow: hidden;
+  margin: 24px 0 8px;
+  background: var(--vp-c-bg-soft);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 16px;
 }
 
 .stat-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 20px 16px;
-  background: var(--vp-c-bg-soft);
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 16px;
-  transition: all 0.3s ease;
+  gap: 2px;
+  padding: 16px 6px;
+  border-left: 1px solid var(--vp-c-divider);
+  line-height: 1.2;
 }
 
-.stat-card:hover {
-  border-color: var(--vp-c-brand-1);
-  box-shadow: 0 0 24px rgba(99, 102, 241, 0.15);
-  transform: translateY(-4px);
+.stat-card:first-child {
+  border-left: 0;
 }
 
 .stat-icon {
-  font-size: 32px;
+  font-size: 20px;
+  line-height: 1;
 }
 
 .stat-value {
-  font-size: 28px;
+  font-size: 22px;
   font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
   background: linear-gradient(135deg, var(--vp-c-brand-1), #06b6d4);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
+/* 时长文案的单位（小时、分）只有数值的一半大 */
+.stat-unit {
+  margin-left: 3px;
+  font-size: 0.55em;
+  font-weight: 600;
+}
+
 .stat-label {
-  font-size: 14px;
+  font-size: 12px;
   color: var(--vp-c-text-2);
   font-weight: 500;
+  white-space: nowrap;
 }
 
 /* ========== 分区标题（与 HomePage 大区标题同风格） ========== */
@@ -203,15 +218,6 @@ const sections = [
 
 /* ========== 响应式（与 HomePage 断点一致） ========== */
 @media (max-width: 768px) {
-  .home-stats {
-    gap: 12px;
-    padding: 16px 0 8px;
-  }
-
-  .stat-value {
-    font-size: 22px;
-  }
-
   .section-title {
     font-size: 20px;
   }
@@ -219,6 +225,22 @@ const sections = [
   .genre-row {
     grid-template-columns: 120px 1fr auto;
     gap: 8px;
+  }
+}
+
+/* 窄屏排成 3 列 × 2 行：每行首格不留左边线，第二行起加顶线 */
+@media (max-width: 640px) {
+  .home-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 16px;
+  }
+
+  .stat-card:nth-child(3n + 1) {
+    border-left: 0;
+  }
+
+  .stat-card:nth-child(n + 4) {
+    border-top: 1px solid var(--vp-c-divider);
   }
 }
 </style>

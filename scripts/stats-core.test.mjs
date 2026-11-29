@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { categoryStats, formatMinutes } from '../docs/.vitepress/theme/statsCore.mjs'
+import { categoryStats, formatMinutes, splitDuration } from '../docs/.vitepress/theme/statsCore.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 // 用真实 books.json 做全量断言，避免夹具漂移导致口径失真。
@@ -91,4 +91,21 @@ test('formatMinutes 与首页口径一致', () => {
   assert.equal(formatMinutes(90), '1½ 小时')
   assert.equal(formatMinutes(91), '2 小时')
   assert.equal(formatMinutes(16070), '268 小时') // 当前全站总阅读时长
+})
+
+test('splitDuration 把时长文案拆成数值与单位', () => {
+  assert.deepEqual(splitDuration('268 小时'), { value: '268', unit: '小时' })
+  assert.deepEqual(splitDuration('1½ 小时'), { value: '1½', unit: '小时' })
+  assert.deepEqual(splitDuration('45 分'), { value: '45', unit: '分' })
+  assert.deepEqual(splitDuration('0 分'), { value: '0', unit: '分' })
+  assert.deepEqual(splitDuration('43'), { value: '43', unit: '' }) // 不带单位的纯数字
+})
+
+test('splitDuration 与 formatMinutes 往返：拼回原文且 value 不含空格', () => {
+  for (const min of [0, 59, 60, 90, 91, 16070]) {
+    const text = formatMinutes(min)
+    const { value, unit } = splitDuration(text)
+    assert.equal(value + ' ' + unit, text, `min=${min}`)
+    assert.equal(value.includes(' '), false, `min=${min}`)
+  }
 })

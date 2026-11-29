@@ -1,8 +1,8 @@
 /**
  * statsCore.mjs — 统计页纯逻辑：按展示分类（genre）汇总书籍数量 + 阅读时长文案。
  *
- * 与 continueReadingCore.mjs 同模式：不依赖 Vue/构建环境，供 StatsPage.vue
- * 与 node --test 直测共享。数据口径与首页一致——groupBooks 两侧合计恰好
+ * 与 continueReadingCore.mjs 同模式：不依赖 Vue/构建环境，供 StatsPage.vue /
+ * HomePage.vue 与 node --test 直测共享。数据口径与首页一致——groupBooks 两侧合计恰好
  * 覆盖全部书目（显式 genre 只归属注册的一侧，未归类按 category 兜底），
  * 因此分类行计数之和恒等于总书籍数，页面数字不会打架。
  */
@@ -48,4 +48,16 @@ export function formatMinutes(min) {
   if (rest === 0) return `${hours} 小时`
   if (rest <= 30) return `${hours}½ 小时`
   return `${hours + 1} 小时`
+}
+
+/**
+ * 把 formatMinutes 的文案拆成「数值」和「单位」两段，供页面把单位缩小一半展示
+ * （如「268 小时」→ 268 + 小时）。以单个半角空格切段、取前两段，不做 trim，
+ * 只服务于 formatMinutes 的输出；不含空格的文案视为没有单位（unit 为空串）。
+ * @param {string} text
+ * @returns {{ value: string, unit: string }}
+ */
+export function splitDuration(text) {
+  const [value, unit = ''] = text.split(' ')
+  return { value, unit }
 }
