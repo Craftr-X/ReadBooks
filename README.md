@@ -3,7 +3,7 @@
 [![VitePress](https://img.shields.io/badge/VitePress-1.6.4-646cff?logo=vite&logoColor=white)](https://vitepress.dev/)
 [![GitHub Pages](https://img.shields.io/badge/Deploy-GitHub%20Pages-222?logo=github)](https://github.com/Craftr-X/ReadBooks/actions)
 
-CraftX Books 是一个基于 VitePress 构建的在线阅读站点，发布到 GitHub Pages。站点聚合技术小册和 EPUB 转 Markdown 的电子书，支持在线阅读、目录导航、本地搜索、深浅色主题切换和章节评论讨论，适合沉浸式阅读与系统化学习。
+CraftX Books 是一个基于 VitePress 构建的在线阅读站点，发布到 GitHub Pages。站点聚合技术小册、EPUB 转 Markdown 的电子书，以及随手收录的短文「文章收藏」，支持在线阅读、目录导航、本地搜索、深浅色主题切换和章节评论讨论，适合沉浸式阅读与系统化学习。
 
 > 仓库地址：<https://github.com/Craftr-X/ReadBooks>
 
@@ -174,7 +174,7 @@ lang: zh-CN
 .
 ├── docs/                         # VitePress 文档站点源码
 │   ├── .vitepress/               # VitePress 配置、主题和组件
-│   ├── books/                    # 技术小册与电子书正文
+│   ├── books/                    # 技术小册、电子书与文章收藏正文
 │   ├── stats/                    # 站点统计页
 │   ├── public/                   # 静态资源
 │   └── index.md                  # 首页入口
