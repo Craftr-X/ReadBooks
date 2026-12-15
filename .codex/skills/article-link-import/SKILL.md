@@ -12,7 +12,8 @@ description: Extract an online article from a user-provided URL (Zhihu/WeChat/et
 - 合辑 slug 固定为 `articles`；不要新建第二本「文章收藏」。
 - 正常只改：`docs/books/articles/`、`content-stats.json`（脚本会写）、本地 gitignored 的 `sidebar-generated.json`。
 - 不要改其它书、主题、部署配置。
-- 在 feature 分支上改（已在 `feat/articles-collection` 或从它/`main` 拉 `docs/article-...`）。
+- 在 feature 分支上改：先 `git switch main && git pull`，再从 `main` 拉 `docs/article-<短名>`（旧的 `feat/articles-collection` 已合并删除，不要再往上叠）。
+- 入库前必须先同步：`git fetch origin && git ls-tree origin/main --name-only docs/books/articles/`，确认下一可用编号。编号由脚本按本地目录递增，并行收录时上游可能已占用同一编号（曾撞过 `04`），撞了就在变基时 `git mv` 改号并重建 `index.md` 目录行。
 - 未要求时不要 commit / push。
 
 ## 抽取策略（按顺序）
@@ -71,6 +72,8 @@ rg -n "缺失资源|text[0-9]+\.html|filepos" docs/books/articles
 ```
 
 需要发布时再按仓库规范 commit + PR（用户明确要求才做）。
+
+判断 CI 是否真的在跑，用 `gh run list --branch <branch>` 或 `gh run watch <id> --exit-status`。**不要用 `gh pr checks --watch`**：PR 刚建、run 尚未注册的那几秒它读到空列表就以 exit 0 结束，看起来像"通过"。CI 只在 `pull_request` 事件触发，单纯 push 不会有 run。若 PR 开了很久仍没有 run，`git fetch` 后 rebase 到 `origin/main` 并 `--force-with-lease` 重推，由 `synchronize` 事件重新触发。
 
 ## 一句话触发
 
