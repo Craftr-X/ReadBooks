@@ -73,7 +73,7 @@ rg -n "缺失资源|text[0-9]+\.html|filepos" docs/books/articles
 
 需要发布时再按仓库规范 commit + PR（用户明确要求才做）。
 
-判断 CI 是否真的在跑，用 `gh run list --branch <branch>` 或 `gh run watch <id> --exit-status`。**不要用 `gh pr checks --watch`**：分支上没有任何检查时它也以 exit 0 结束，会误报为通过。若 PR 建好却没有 run（网络故障窗口会吞掉 `pull_request` webhook），`git fetch` 后 rebase 到 `origin/main` 并 `--force-with-lease` 重推，由 `synchronize` 事件重新触发。
+判断 CI 是否真的在跑，用 `gh run list --branch <branch>` 或 `gh run watch <id> --exit-status`。**不要用 `gh pr checks --watch`**：PR 刚建、run 尚未注册的那几秒它读到空列表就以 exit 0 结束，看起来像"通过"。CI 只在 `pull_request` 事件触发，单纯 push 不会有 run。若 PR 开了很久仍没有 run，`git fetch` 后 rebase 到 `origin/main` 并 `--force-with-lease` 重推，由 `synchronize` 事件重新触发。
 
 ## 一句话触发
 
