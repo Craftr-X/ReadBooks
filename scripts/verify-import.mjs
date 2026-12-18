@@ -47,12 +47,13 @@ function extractLinks(content) {
 /**
  * Extract image references ![alt](src) from content.
  */
-function extractImages(content) {
-  const re = /!\[(?:[^\]]*)\]\(([^)]+)\)/g;
+export function extractImages(content) {
+  const re = /!\[(?:[^\]]*)\]\((<[^>\n]+>|[^)]+?)(?:\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'))?\s*\)/g;
   const images = [];
   let m;
   while ((m = re.exec(content)) !== null) {
-    images.push(m[1]);
+    const raw = m[1].trim();
+    images.push(raw.startsWith('<') && raw.endsWith('>') ? raw.slice(1, -1) : raw);
   }
   return images;
 }

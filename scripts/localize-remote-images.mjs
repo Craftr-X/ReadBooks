@@ -19,7 +19,7 @@ const BOOKS = path.join(ROOT, 'docs/books')
 const HOTLINK_HOST_RE =
   /^(?:user-gold-cdn\.xitu\.io|(?:mirror|b)-gold-cdn\.xitu\.io|p\d+-juejin\.byteimg\.com|p\d+-jj\.byteimg\.com|static001\.geekbang\.org)$/i
 
-const INLINE_RE = /!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g
+const INLINE_RE = /!\[([^\]]*)\]\((https?:\/\/[^)\s]+)(\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'))?\)/g
 const REF_DEF_RE = /^(\s*)\[([^\]]+)\]:\s*(https?:\/\/\S+)\s*$/gm
 
 function parseArgs(argv) {
@@ -122,9 +122,9 @@ function collectUrls(text) {
 }
 
 function rewriteText(text, urlToLocal) {
-  let out = text.replace(INLINE_RE, (full, alt, url) => {
+  let out = text.replace(INLINE_RE, (full, alt, url, title = '') => {
     const local = urlToLocal.get(url)
-    return local ? `![${alt}](${local})` : full
+    return local ? `![${alt}](${local}${title})` : full
   })
   out = out.replace(REF_DEF_RE, (full, indent, id, url) => {
     const local = urlToLocal.get(url)
@@ -241,21 +241,25 @@ async function localizeSlug(slug, concurrency) {
   return { slug, ok: urlToLocal.size, fail: failures.length, residual, failures }
 }
 
-const { slugs, allHotlink, concurrency } = parseArgs(process.argv.slice(2))
-const targets = allHotlink ? discoverHotlinkSlugs() : slugs
-if (!targets.length) {
-  console.error('No slugs. Use --slug <s> or --all-hotlink')
-  process.exit(1)
-}
-console.log('targets:', targets.join(', '))
+export { collectUrls, rewriteText }
 
-const summary = []
-for (const slug of targets) {
-  summary.push(await localizeSlug(slug, concurrency))
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { slugs, allHotlink, concurrency } = parseArgs(process.argv.slice(2))
+  const targets = allHotlink ? discoverHotlinkSlugs() : slugs
+  if (!targets.length) {
+    console.error('No slugs. Use --slug <s> or --all-hotlink')
+    process.exit(1)
+  }
+  console.log('targets:', targets.join(', '))
+
+  const summary = []
+  for (const slug of targets) {
+    summary.push(await localizeSlug(slug, concurrency))
+  }
+  console.log('\n=== summary ===')
+  for (const s of summary) {
+    console.log(`${s.slug}: ok=${s.ok} fail=${s.fail} residual=${s.residual}`)
+  }
+  const bad = summary.filter((s) => s.residual > 0 || s.fail > 0)
+  process.exit(bad.length ? 2 : 0)
 }
-console.log('\n=== summary ===')
-for (const s of summary) {
-  console.log(`${s.slug}: ok=${s.ok} fail=${s.fail} residual=${s.residual}`)
-}
-const bad = summary.filter((s) => s.residual > 0 || s.fail > 0)
-process.exit(bad.length ? 2 : 0)
