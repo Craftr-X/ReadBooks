@@ -51,7 +51,8 @@ npm run import:article -- --url "<url>" --author "<若已知>"
 
 1. 浏览器截图或用户提供的图片，用 Read 工具看图。
 2. 按阅读顺序转写为 Markdown（保留小标题与列表）。
-3. 同样用 `--markdown` 入库；引用块里注明「来源为图片转写」。
+3. 转写完成后，把像素上拿不准的字词逐条列出、附上你的猜测，请用户逐条校对，不要默默定稿（实测列出的存疑点里误读率很高）；用户确认后再用 Edit 原位替换，段落结构不变。
+4. 同样用 `--markdown` 入库；引用块里注明「来源为图片转写」。
 
 ### 4. 实在抽不出
 
@@ -74,6 +75,10 @@ rg -n "缺失资源|text[0-9]+\.html|filepos" docs/books/articles
 需要发布时再按仓库规范 commit + PR（用户明确要求才做）。
 
 判断 CI 是否真的在跑，用 `gh run list --branch <branch>` 或 `gh run watch <id> --exit-status`。**不要用 `gh pr checks --watch`**：PR 刚建、run 尚未注册的那几秒它读到空列表就以 exit 0 结束，看起来像"通过"。CI 只在 `pull_request` 事件触发，单纯 push 不会有 run。若 PR 开了很久仍没有 run，`git fetch` 后 rebase 到 `origin/main` 并 `--force-with-lease` 重推，由 `synchronize` 事件重新触发。
+
+## 网络抖动
+
+`gh api` 报 `EOF` / `TLS handshake timeout`、`git fetch` 报 `early EOF` 时，当作本机到 GitHub 的网络抖动处理：不要改凭据、不要重开 PR，用后台轮询等恢复（失败就 `sleep 15` 重试，设重试上限），恢复后把断网期间的查询重新查一遍。
 
 ## 一句话触发
 

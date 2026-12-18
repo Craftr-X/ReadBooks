@@ -1,173 +1,97 @@
-# Repository Guidelines
+# AGENTS.md
 
-## Project Structure & Module Organization
+面向 agent 的仓库常驻规范，所有 harness（ZCode / Codex / Claude Code 等）以本文件为单一事实源，不要在其它副本追加规则。内容操作的完整流程在 `.agents/skills/` 下的各 skill 里。
 
-This repository is a VitePress books site. Main site content lives in `docs/`, with the homepage at `docs/index.md`. Book chapters are grouped by slug under `docs/books/<book-slug>/`; each book should include an `index.md` plus numbered chapter Markdown files. VitePress configuration and theme customizations live in `docs/.vitepress/`. Static public assets belong in `docs/public/`; book-specific images should stay beside the book content, commonly under `images/` or `_assets/`. Helper scripts live in `scripts/`. Generated build output in `dist/`, dependencies, caches, logs, and IDE files should not be edited manually.
+## 项目速览
 
-## Build, Test, and Development Commands
+- VitePress 在线阅读站。`docs/` 是站点源码目录：首页 `docs/index.md`，书籍在 `docs/books/<slug>/`（每本书一个 `index.md` + 编号章节文件），配置与主题在 `docs/.vitepress/`，静态资源在 `docs/public/`，辅助脚本在 `scripts/`。
+- `books.json` 是唯一书籍注册表。`category` 只表示来源类型（`booklet`=Markdown 文件夹 / `ebook`=EPUB）；展示分组由可选的 `genre` 决定，注册表在 `docs/.vitepress/genres-registry.mjs`。
+- `sidebar-generated.json` 与 `content-stats.json` 是 prebuild 生成的 gitignore 产物：不手改、不提交。`sidebar-generated.json` 缺失时 `config.mts` 会兜底重建。
+- `dist/`、依赖、缓存、日志、IDE 文件不手动编辑、不入库。
 
-- `npm install`: install dependencies for local development.
-- `npm run dev`: start the VitePress dev server for `docs/`.
-- `npm run build`: run prebuild (regenerate gitignored `sidebar-generated.json` and `content-stats.json`) and build the static site to `dist/`. The build does not modify source Markdown.
-- `npm run preview`: preview the built site locally.
-- `npm run generate:sidebar`: regenerate `sidebar-generated.json` after content structure changes. This file is gitignored (a build-time artifact); `config.mts` regenerates it on demand if missing, and `prebuild` refreshes it before every build.
-- `npm run import:book -- ./path/to/book --slug my-book`: import a Markdown folder or EPUB into `docs/books/`.
-- `npm run import:article -- --url <url>`：收录单篇文章到「文章收藏」；知乎等防抓站用 `--markdown`（见 `.codex/skills/article-link-import/SKILL.md`）。
-- `npm run check:deadlinks`: scan all internal markdown links and image references under `docs/` for broken targets (external http(s) links are not checked).
-- `npm run lint`: check all Markdown formatting via markdownlint-cli2 (configured in `.markdownlint-cli2.yaml`; runs in CI). Structural rules for the EPUB/juejin book sources are intentionally disabled.
-- `npm run lint:fix`: auto-fix Markdown formatting issues (trailing spaces, blank lines, newlines). Run independently of `prebuild`; do not wire it into the build flow.
-- `npm test`: run the Node test suite (`node --test scripts/*.test.mjs`) for import, sidebar, deadlinks, reading-time/progress, and codeblock-lang logic.
-- `node scripts/verify-import.mjs <slug>`: run post-import verification (pass/fail JSON report).
-- `npm run audit:content -- <slug> <source.epub>`: reconcile the source EPUB against the imported Markdown (total visible-character delta + per-spine-file sample matching) to prove no content was silently dropped. Run while the source EPUB is still at hand.
+## 常用命令
 
-## Coding Style & Naming Conventions
+| 命令 | 说明 |
+| --- | --- |
+| `npm run dev` | 启动 VitePress dev server。 |
+| `npm run build` | 先跑 prebuild（重建 `sidebar-generated.json` 与 `content-stats.json`）再构建到 `dist/`，不修改源 Markdown。本地约 6 分钟，放后台跑。 |
+| `npm run preview` | 本地预览构建产物。 |
+| `npm run generate:sidebar` | 内容结构变化后重建 `sidebar-generated.json`，并幂等刷新各书 `index.md` 的目录块。 |
+| `npm run import:book -- <源> --slug <slug> --title "<书名>" --desc "<简介>"` | 导入 Markdown 文件夹或 EPUB；完整流程见 skill `local-book-import`。 |
+| `npm run import:article -- --url <url>` | 收录单篇文章到「文章收藏」；知乎等防抓站用 `--markdown`（见 skill `article-link-import`）。 |
+| `npm run remove:book -- --find <关键词>` | 下架书籍：先 `--find` 定位 slug，再 `--dry-run` 预览（见 skill `book-removal`）。 |
+| `npm run check:deadlinks` | 扫 `docs/` 下全部内部 Markdown 链接与图片引用；外部 http(s) 链接不检查。 |
+| `npm run audit:content -- <slug> <source.epub>` | EPUB 源与导入正文对账（总量 + 逐 spine 抽样），证明没有内容被静默丢弃；源 EPUB 还在手边时跑。 |
+| `npm run lint` | markdownlint-cli2 全站格式检查（CI 跑）；EPUB/掘金书源的结构性规则刻意关闭。 |
+| `npm run lint:fix` | 自动修格式（行尾空格、空行、末尾换行）。独立运行，不接进构建流程。 |
+| `npm test` | Node 内置测试套件（`node --test scripts/*.test.mjs`）。 |
+| `node scripts/verify-import.mjs <slug>` | 单书导入后自检，默认只做结构检查不构建（`--build` 才构建），输出 pass/fail JSON。 |
 
-Use two-space indentation in JavaScript, TypeScript, Vue, JSON, and Markdown-adjacent config files. Scripts use ES modules (`.mjs`) and Node built-ins where possible. Keep Markdown filenames readable and ordered, for example `01-开篇.md`. Use lowercase kebab-case for book slugs such as `typescript-intro`. Preserve existing Chinese punctuation and titles.
+## 硬规则
 
-## Testing Guidelines
+### 分支与提交
 
-There is no full site test framework; the required validation is `npm run build`. For script logic, add focused tests with Node’s built-in `node:test` and `node:assert/strict`, following `scripts/import-book.test.mjs`. Run script tests when changing import or normalization behavior, and run a full build before opening a PR.
+- 从 `main` 拉 `feat|fix|docs|chore/xxx` 分支，绝不直接提交 `main`。提交信息用 Conventional Commit 前缀（`docs:` / `fix:` / `feat:` / `chore:`）+ 中文主题行。
+- PR 写清改动、列出实际跑过的验证命令、能关联就关联 issue；站点或主题的可见变化附截图；涉及书时写明 slug。
+- 不提交私有源书、凭据、本地日志、`dist/`。Giscus 与 GitHub Pages 是仓库级配置，没有明确的部署理由不要动。
 
-## Book Import Spec
+### 并行会话
 
-Use this spec whenever importing a technical booklet, Markdown source, or EPUB ebook. The goal is a complete VitePress reading experience without regressions to existing books or shared site behavior.
+- 动手前先看 `git status --short --branch` 与当前分支；`git add` / `git commit` 前再跑一次 `git branch --show-current` 确认。
+- 工作树有别人的未提交改动、或分支被切走时，不要切分支——改用 `git worktree`，或停下告知用户。
 
-**Input type**
+### 内容操作的范围边界
 
-- EPUB file → run `npm run import:book` to convert EPUB HTML to Markdown, then import.
-- Markdown folder → import `.md` pages and required image assets directly.
-- Mixed folder → copy Markdown pages and required assets to a temp source, excluding PDFs, audio, TXT sidecars, logs, caches, and unrelated source files.
+- 一次只动一个 slug。一次正常导入/下架只应改 `docs/books/<slug>/`、`books.json`、`README.md`，以及确有必要时的少量脚本/测试。
+- 不改其它书、站点主题、VitePress 配置、部署、评论、搜索、`dist/`。
+- 覆盖已有 `docs/books/<slug>/` 必须用户明确要求，并显式加 `--force`。
 
-**Scope and boundaries**
+### docs/ 下的每个 .md 都会发布到公网
 
-- Keep the scope to one book slug unless explicitly asked otherwise. Normal imports should only change `docs/books/<slug>/`, `books.json`, `README.md`, and narrowly scoped importer/test files when needed. (`sidebar-generated.json` is a gitignored build artifact; do not commit it.)
-- Do not edit existing book content, site theme, VitePress config, deploy settings, comments, search, or `dist/` unless the user explicitly asks or the import cannot work without a narrowly scoped fix.
-- Do not overwrite an existing `docs/books/<slug>/` unless the user explicitly requests replacement and `--force` is appropriate.
-- Use `npm run import:book -- <source> --slug <slug> --title "<title>" --desc "<desc>"` for Markdown folders and EPUB files. Use `--force` only for an intentional replacement.
+- 内部文档不要放进 `docs/`；`docs/plans/`、`docs/superpowers/` 已通过 `config.mts` 的 `srcExclude` 排除，新增内部目录要同步加排除。
 
-**Branching**
+### 部署
 
-- Branch: `docs/import-<slug>` created from `main`. Commit message: `docs: 导入《书名》（slug）`.
-- If the previous import PR is not merged yet, stack the new branch on it instead of `main`: every import edits the same tail of `books.json`, `README.md`, and the frozen snapshot guards in `scripts/stats-core.test.mjs`, so branching from `main` guarantees conflicts once both PRs are open.
-- After the upstream stacked PR is **squash-merged**, Git can no longer match the stacked branch's already-merged commits (squash creates new SHAs) and reports phantom conflicts in those same files. Fix by rebasing onto the squash commit and replaying only the new book's commit: `git rebase --onto origin/main <stacked-parent-commit> <branch>`, verify `books.json` / `README.md` / guard numbers after the rebase, then push with `--force-with-lease`.
+- push 到 `main` 后由 `.github/workflows/deploy.yml` 构建并做 gh-pages 增量发布；用线上首页的 `app.*.js` 指纹校验是否生效。
+- 仓库 Pages 的 Source 是 **Deploy from a branch（分支 `gh-pages`、目录 `/`）**，不要切回 GitHub Actions 源——那是 2026-11 为绕开 syncing_files 卡死切换的（PR #55），切回去发布会断。
 
-**Required output**
+### CI
 
-- `docs/books/<slug>/` must contain an `index.md` and numbered chapter Markdown files. Chapter filenames should be readable and ordered, for example `01-开篇.md`.
-- `books.json` is the source registry. Use `category: "booklet"` for Markdown folders and `category: "ebook"` for EPUBs unless the user says otherwise. Use stable lowercase kebab-case slugs. Optionally pass `--genre <key>` (registry: `docs/.vitepress/genres-registry.mjs`) to assign the display category used by nav/homepage grouping; unassigned books fall back to category-based groups.
-- `sidebar-generated.json` (gitignored, regenerated on build) must resolve `/books/<slug>/` so the left chapter sidebar shows all chapters in reading order. The import flow updates it in place via `updateSidebarForBook`; `prebuild` and `config.mts` keep it fresh.
-- Each book's `index.md` should keep a `## 目录` block linking to its chapters. `npm run generate:sidebar` (run by `prebuild`) refreshes this block idempotently alongside the sidebar, preserving any hand-written display text and chapter order; do not hand-edit chapter links inside it.
-- Chapter Markdown should render as normal VitePress Markdown, not raw EPUB HTML fragments. Preserve meaningful headings so the right page outline can work. Do not disable `aside` on chapter pages; a book `index.md` may use `aside: false`.
-- All local images referenced by Markdown must exist beside the book, usually in `_assets/` or `images/`, and render in VitePress.
-- EPUB internal links rewritten from source paths like `text00000.html#filepos...` to generated Markdown links like `./05-章节.md`, or removed if they cannot be resolved safely.
-- Add the new book to the correct `README.md` table with title, short description, and `./docs/books/<slug>/` link.
+- 只在 `pull_request` 事件触发，顺序：lint → build → check:deadlinks → test。
+- 判断 CI 用 `gh run list --branch <分支>` / `gh run watch <id> --exit-status`，不要用 `gh pr checks --watch`——PR 刚建、还没有 run 时它会以 exit 0 假绿。
 
-**EPUB conversion rules**
+## 内容操作入口
 
-- Prefer EPUB nav/NCX titles over generic spine filenames.
-- Split one HTML spine file into multiple Markdown chapters when the TOC points to anchors inside that file.
-- If TOC anchors are missing in HTML, do not drop content; import the full spine file as one chapter and report a warning.
-- Decode HTML entities in titles, links, and alt text.
-- After final Markdown filenames are known, rewrite EPUB internal links to those generated files, or remove them if they cannot be resolved safely.
-- Never leave source `.html` links or `filepos` anchors in generated Markdown.
+### 导入技术小册 / EPUB
 
-**Validation checklist**
+用户给本地小册/EPUB 要求上架时用。完整流程读 skill `local-book-import`（`.agents/skills/local-book-import/SKILL.md`）。最关键两条：显式传 `--slug`（小写 kebab-case）；先 `--dry-run` 预览再正式导入。
 
-- Run a residual scan and fix every match:
+### 收录单篇文章
 
-  ```bash
-  rg -n "\\[图片：|\\[缺失资源：|缺失资源|图片未找到|text[0-9]+\\.html|filepos" docs/books/<slug>
-  ```
+用户发文章链接（知乎/公众号/掘金/博客）时用。完整流程读 skill `article-link-import`。合辑 slug 固定 `articles`；防抓站走浏览器 DOM 抽取，不依赖页面「复制」按钮。
 
-- Validate local Markdown links and image references from each imported Markdown file. Build success alone is not enough because `ignoreDeadLinks: true` is enabled.
-- Run `npm run audit:content -- <slug> <source.epub>` when importing from an EPUB to confirm no content was silently dropped (structural checks cannot detect content loss).
-- If importer logic changes, add focused tests in `scripts/import-book.test.mjs` and run `node --test scripts/import-book.test.mjs`.
-- Always run `npm run build`; existing code-block language warnings are non-blocking only when the build exits successfully.
-- Run `npm run check:deadlinks` to confirm no internal links or image references are broken across the site.
+### 下架一本书
 
-**Completion criteria**
+用户要求删除/下架某本书时用。完整流程读 skill `book-removal`（`.agents/skills/book-removal/SKILL.md`）。绝不猜 slug：`npm run remove:book -- --find <关键词>` 定位，`--dry-run` 预览给用户确认后再删。
 
-The import is complete only when all are true:
+### 堆叠分支（并行导入 PR）
 
-- `docs/books/<slug>/index.md` exists and links to all chapters.
-- `books.json` and `README.md` include the new book, and `sidebar-generated.json` resolves `/books/<slug>/` (regenerated automatically; no commit needed).
-- No missing-resource placeholders, unresolved local images, source EPUB HTML links, or broken local Markdown links remain in the imported book.
-- `node scripts/verify-import.mjs <slug>` reports all checks passed.
-- `node --test scripts/import-book.test.mjs` passes if import code changed.
-- `npm run check:deadlinks` reports no dead links across the site.
-- `npm run audit:content -- <slug> <source.epub>` reports zero missing samples for EPUB imports.
-- `npm run build` passes.
-- Existing books and shared site behavior were not changed outside the documented scope.
+上一个导入 PR 未合并时，从它上面叠新分支而不是从 `main`——每次导入都改 `books.json` / `README.md` 尾部，从 `main` 拉必然冲突。上游 squash 合并后 git 认不出已合并的旧提交（squash 产生新 SHA），会在同一批文件上报幻影冲突：用 `git rebase --onto origin/main <stacked-parent-commit> <branch>` 只重放新书的提交，核对 `books.json` / `README.md` 后 `--force-with-lease` 推送。
 
-## Book Removal Spec
+## PR 前验证门
 
-Use this spec whenever removing a book from the site, for example on a user instruction like 删除<分类>标签下的<书名>. The goal is complete removal with zero residual references and no regression to other books or shared site behavior.
+按序跑，全绿才算完：
 
-**Input mapping**
+1. `npm run lint`
+2. `npm run build`（慢，放后台）
+3. `npm run check:deadlinks`
+4. `npm test`
 
-- Map the natural-language instruction to a slug with `npm run remove:book -- --find <书名关键词>` (matches title/desc/slug, case-insensitive). Never guess a slug.
-- Cross-check the user-named 分类 against the registry `genre` of the matched entry; if they do not match, confirm with the user before deleting.
-- Always start with `--dry-run` and show the preview (书名/slug/分类/章节数/外部引用) to the user for a real removal.
+`ignoreDeadLinks: true`，build 通过不代表链接没问题——死链必须靠 check:deadlinks 兜底。改了导入/规范化逻辑时，补聚焦测试并跑对应的 `node --test scripts/<file>.test.mjs`。
 
-**Scope and boundaries**
+## 代码约定
 
-- Keep the scope to one book slug per run. Only these may change: `docs/books/<slug>/`, `books.json`, `README.md`, and — only when the script blocks on hardcoded references — the few referencing files under `docs/` (currently at most `docs/index.md`).
-- The script automatically removes the README table row and the registry entry, deletes the content directory, and regenerates `sidebar-generated.json` / `content-stats.json`. Do not hand-edit those generated artifacts or the script's outputs afterwards.
-- Do not edit other books, site theme, VitePress config, deploy settings, comments, search, or `dist/`.
-- Branch: `docs/remove-<slug>`. Commit message: `docs: 移除《书名》（slug）`.
-
-**Safety rails (built into the script)**
-
-- Refuses unknown slugs; refuses when `books.json`, `README.md`, or `docs/books/<slug>/` have uncommitted changes (git history is the recovery path; `--force` overrides).
-- Blocks deletion while `docs/` still references the book (e.g. hardcoded homepage links). Fix those references first, or pass `--force` deliberately knowing the built-in self-check will then report the residue.
-- `--dry-run` performs the full validation and preview with zero writes.
-
-**Validation checklist**
-
-- The script's built-in self-check reports all six checks passed (registry / book-dir / sidebar / content-stats / readme / docs-references).
-- Residual scan; every hit must be intentional (e.g. history docs):
-
-  ```bash
-  rg -n "<slug>" docs README.md books.json
-  ```
-
-- `npm run check:deadlinks` reports no dead links across the site.
-- `npm test` passes (all suites, including `scripts/remove-book.test.mjs`).
-- `npm run build` passes.
-- Optional: `npm run preview` and visually check the homepage (cards, nav, 继续阅读卡) and one remaining book page.
-
-**Completion criteria**
-
-The removal is complete only when all are true:
-
-- The script's self-check passed and `books.json` / `README.md` no longer list the book; `docs/books/<slug>/` is gone.
-- Nav, homepage cards and genre groups no longer show the book; other books are untouched.
-- Residual scan hits are all intentional; deadlinks, tests and build are green.
-- The PR mentions the slug and lists the validation commands run.
-
-**Known tolerated behaviors (no action needed)**
-
-- The homepage 继续阅读 card filters out reading progress of removed books (`continueReadingCore.mjs`); stale localStorage entries are harmless.
-- The search index and `sitemap.xml` drop the book automatically on the next build.
-- Restoring a removed book from git may produce a one-time benign diff in `sidebar-generated.json` display texts (the text-preservation cache converges back to the `index.md` TOC block; verified idempotent).
-
-## Branch & Workflow Guidelines
-
-This project follows a **branch-based workflow**. Never commit directly to `main`.
-
-1. **Create a feature branch** from `main` before making changes. Use descriptive branch names:
-   - `feat/xxx` for new features
-   - `fix/xxx` for bug fixes
-   - `docs/xxx` for documentation or content updates
-   - `chore/xxx` for maintenance tasks
-2. **Commit and push** to the feature branch. Run `npm run build` locally to validate before pushing.
-3. **Open a Pull Request** targeting `main`. The CI workflow will automatically run build validation and tests.
-4. **After review and CI pass**, merge the PR into `main`. The deploy workflow will automatically build and publish to GitHub Pages.
-
-## Commit & Pull Request Guidelines
-
-Recent commits follow Conventional Commit-style prefixes such as `docs:`, `fix:`, and `feat:`. Use concise subject lines, for example `fix: normalize missing image assets`. Pull requests should describe the change, list validation commands run, link related issues when available, and include screenshots for visible site or theme changes. For new books, mention the slug and confirm `books.json` and the README book list were updated when applicable.
-
-## Security & Configuration Tips
-
-Do not commit private source books, credentials, local logs, or generated `dist/` artifacts. Giscus and GitHub Pages settings are repository-level configuration; change them only with a clear deployment reason.
+- 两空格缩进（JS/TS/Vue/JSON 及 Markdown 邻接配置）。
+- 脚本用 ESM `.mjs` + Node 内置模块；共享工具函数放 `scripts/content-utils.mjs`，不要在各脚本里重复实现。
+- 测试用 `node:test` + `node:assert/strict`，参照 `scripts/import-book.test.mjs`。
+- Markdown 文件名可读且有序（如 `01-开篇.md`）；书 slug 小写 kebab-case；中文标点与标题保持原样。
