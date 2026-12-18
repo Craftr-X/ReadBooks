@@ -107,6 +107,7 @@ rg -c '!\[\]\(' docs/books --glob '*.md' | awk -F/ '{
 | feibaoli-goutong | 6 | 封面折页与观察评论对照表 | 2026-11-21 |
 | how-to-not-die-alone | 10 | 问卷、矩阵、曲线图 | 2026-11-21 |
 | yi-ri-wei-jian | 12 | 篇首照片与统计表 | 2026-11-21 |
+| renzhi-qudong | 22 | 本地 `_assets` 概念图、曲线图、手写日程表与文末二维码 | 2026-12-18 |
 
 （后续按书追加行。）
 
