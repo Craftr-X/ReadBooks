@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { findSourceHtmlLinks } from './verify-import.mjs'
+import { extractImages, findSourceHtmlLinks } from './verify-import.mjs'
 
 test('findSourceHtmlLinks ignores external https URLs ending in .html', () => {
   // Government whitepaper references cited in a bibliography must not be
@@ -33,4 +33,19 @@ test('findSourceHtmlLinks flags a relative .html link alongside external URLs', 
     '外部：https://www.meti.go.jp/report/whitepaper/index.html\n' +
     '内部残留：see part2.html\n'
   assert.ok(findSourceHtmlLinks(content).includes('source .html link'))
+})
+
+test('extractImages 正确剥离可选图片 title（含括号）与尖括号路径', () => {
+  const content = [
+    '![](./_assets/a.webp "说明 (含括号)")',
+    "![b](./_assets/b.png '单引号')",
+    '![](<./_assets/my pic.png> "带空格路径")',
+    '![plain](./_assets/c.jpg)',
+  ].join('\n')
+  assert.deepEqual(extractImages(content), [
+    './_assets/a.webp',
+    './_assets/b.png',
+    './_assets/my pic.png',
+    './_assets/c.jpg',
+  ])
 })
