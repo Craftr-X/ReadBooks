@@ -154,6 +154,9 @@ export default defineConfig({
   base: BASE,
   outDir: '../dist',
   cleanUrls: true,
+  // docs/ 是 VitePress 的 srcDir：除下面排除的目录外，任何 .md 都会被发布到公网。
+  // plans/ 与 superpowers/ 是内部规划/设计文档，只进仓库、不进站点、不进搜索索引和 sitemap。
+  srcExclude: ['plans/**', 'superpowers/**'],
   ignoreDeadLinks: true,
   // 默认 VitePress 会把全站 pageToHashMap + siteData（约 200KB）内联进每一个
   // HTML；1300+ 页时等于把同一份数据复制上千遍，产物凭空多出 260MB+。

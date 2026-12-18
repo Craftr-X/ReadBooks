@@ -19,7 +19,7 @@ CraftX Books 是一个基于 VitePress 构建的在线阅读站点，发布到 G
 - 📊 阅读进度：章节顶栏进度条、预计阅读时长、书籍目录页进度；数据存 localStorage，无后端。
 - 📖 继续阅读：首页展示最近在读的章节卡片（复用章节阅读进度数据），一键回到上次位置；无记录时不显示。
 - 📈 站点统计：独立 `/stats/` 页汇总各展示分类书籍数量、章节总数与预计阅读时长；顶部导航「统计」与首页底部均有入口。
-- 🧩 内容预处理：构建前自动处理 Markdown 兼容问题和缺失资源占位。
+- 🧩 内容预处理：花括号转义与缺失资源占位卡在构建渲染阶段处理，构建不修改源 Markdown。
 - 🚀 自动部署：推送到 `main` 分支后通过 GitHub Actions 构建并发布到 GitHub Pages（增量发布 + 构建确定性）。
 
 ## 📖 内容目录
@@ -86,7 +86,7 @@ CraftX Books 是一个基于 VitePress 构建的在线阅读站点，发布到 G
 
 **收录流程**：
 
-- **推荐（发链接即可）**：把原文 URL 发给 Agent；Agent 按 `.codex/skills/article-link-import/SKILL.md` 抽取正文（开放站自动抓；知乎/公众号走浏览器 DOM，不依赖页面「复制」；长图则转写），再执行：
+- **推荐（发链接即可）**：把原文 URL 发给 Agent；Agent 按 `.agents/skills/article-link-import/SKILL.md` 抽取正文（开放站自动抓；知乎/公众号走浏览器 DOM，不依赖页面「复制」；长图则转写），再执行：
 
   ```bash
   npm run import:article -- --markdown ./draft.md --url "<原文url>" --title "<标题>" --author "<作者>"
@@ -176,9 +176,14 @@ lang: zh-CN
 │   ├── .vitepress/               # VitePress 配置、主题和组件
 │   ├── books/                    # 技术小册、电子书与文章收藏正文
 │   ├── stats/                    # 站点统计页
+│   ├── plans/                    # 内部规划文档（不发布，srcExclude 排除）
+│   ├── superpowers/              # 内部设计文档（不发布，srcExclude 排除）
 │   ├── public/                   # 静态资源
 │   └── index.md                  # 首页入口
+├── .agents/skills/               # 项目 skill：agent 内容操作流程（ZCode / Codex 共享）
 ├── scripts/                      # 导入、校验、构建辅助脚本
+├── books.json                    # 书籍注册表（唯一事实源）
+├── AGENTS.md                     # agent 常驻规范（单一事实源）
 ├── sidebar-generated.json        # 侧边栏配置（gitignore，构建期生成）
 ├── content-stats.json            # 内容统计（gitignore，构建期生成）
 ├── package.json                  # npm 脚本与依赖
@@ -233,12 +238,12 @@ PR 合入前，CI（`.github/workflows/ci.yml`）会按顺序跑：`npm run lint
 
 推送到 `main` 后，部署流程（`.github/workflows/deploy.yml`）会构建静态站并以 **gh-pages 增量发布**（仅推变化文件；本地搜索索引经确定性规范化，避免无改动时全站重写）。概要步骤：
 
-1. 安装 Node.js 20，执行 `npm ci`
+1. 安装 Node.js 24（与 CI 一致），执行 `npm ci`
 2. 执行 `npm run build`（含 `prebuild` 生成侧边栏与统计）
 3. 将 `dist/` 增量同步到 `gh-pages` 并发布到 GitHub Pages
 4. 用线上首页的 `app.*.js` 指纹校验部署是否生效（失败时自动重试）
 
-首次部署或排查时，到仓库确认：`Settings -> Pages` 的 Source 为 `GitHub Actions`，并在 Actions 中查看部署工作流是否成功。站点地址以 Pages 页面显示的 URL 为准。
+首次部署或排查时，到仓库确认：`Settings -> Pages` 的 Source 必须是 **Deploy from a branch**（分支 `gh-pages`、目录 `/`）。这是 2026-11 为绕开 Actions 部署通道 syncing_files 卡死而切换的方案（PR #55），不要切回 GitHub Actions 源，否则发布会断。站点地址以 Pages 页面显示的 URL 为准。
 
 ## 🔧 维护说明
 
@@ -260,7 +265,7 @@ npm run import:book -- ./path/to/book.epub --slug my-book
 
 导入工具仅支持 Markdown 文件夹或无 DRM 的 EPUB 文件。默认禁止覆盖已有 `docs/books/<book-slug>/`，需要覆盖时显式添加 `--force`；只预览不写入时添加 `--dry-run`。导入完成后会写入 `docs/books/<book-slug>/`，并更新 `books.json` 和本地 `sidebar-generated.json`。
 
-下架书籍（一行入口，完整规范见 [`AGENTS.md`](./AGENTS.md) 的 Book Removal Spec）：
+下架书籍（一行入口，完整规范见 [`.agents/skills/book-removal/SKILL.md`](./.agents/skills/book-removal/SKILL.md)）：
 
 ```bash
 npm run remove:book -- --find <书名关键词> --dry-run   # 先预览
@@ -281,7 +286,7 @@ node scripts/verify-import.mjs <slug>    # 单书导入后自检
 - EPUB 文件导入默认写入 `category: "ebook"`，归入顶部导航的“电子书”，首页电子书数量自动更新。
 - 展示分类（genre）与来源分类（category）相互独立：导入时可加 `--genre <key>` 直接指定（如 `--genre literature`），也可以之后在 `books.json` 手动补 `"genre"`；未指定的书会先落入兜底分组（技术小册下拉的“其他”、电子书的“电子书”栏），`verify-import` 会对非法 genre 报错。取值须是 `docs/.vitepress/genres-registry.mjs` 注册表里的 key。显式写了 genre 的书跨 category 生效（如 EPUB 来源的技术书可归入“技术小册”下拉的分组），首页统计与分区数字均按展示分组口径计算。
 
-完整说明见：[`docs/local-import-guide.md`](./docs/local-import-guide.md)
+完整说明见：[`.agents/skills/local-book-import/SKILL.md`](./.agents/skills/local-book-import/SKILL.md)
 
 新增内容后，建议人工同步更新本 README 的“内容目录”表格；站点顶部导航和首页数量会从 `books.json` 自动更新。
 

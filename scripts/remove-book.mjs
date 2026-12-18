@@ -19,19 +19,15 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { generateSidebar } from './generate-sidebar.mjs'
 import { generateContentStats } from './generate-content-stats.mjs'
-import { loadBooks, walkMarkdown } from './content-utils.mjs'
+import { collectMarkdownFiles, loadBooks, walkMarkdown, writeJson } from './content-utils.mjs'
 
 const defaultRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-
-function writeJson(file, value) {
-  writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`, 'utf8')
-}
 
 function parseArgs(argv) {
   const args = { positionals: [] }
@@ -100,17 +96,6 @@ function findCandidates(books, keyword) {
 function referencePattern(slug) {
   const escaped = slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   return new RegExp(`(?<![a-z0-9-])books/${escaped}(?![a-z0-9-])`)
-}
-
-function collectMarkdownFiles(dir, out = []) {
-  if (!existsSync(dir)) return out
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry)
-    const stat = statSync(full)
-    if (stat.isDirectory()) collectMarkdownFiles(full, out)
-    else if (entry.toLowerCase().endsWith('.md')) out.push(full)
-  }
-  return out
 }
 
 /**

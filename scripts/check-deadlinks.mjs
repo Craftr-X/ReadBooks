@@ -17,9 +17,10 @@
  * 退出码：0 = 全部通过，1 = 发现死链。
  */
 
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve, dirname, relative, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { collectMarkdownFiles } from './content-utils.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const DOCS_DIR = join(ROOT, 'docs');
@@ -31,33 +32,6 @@ function parseArgs(argv) {
     else if (a === '--help' || a === '-h') args.help = true;
   }
   return args;
-}
-
-if (parseArgs(process.argv.slice(2)).help) {
-  console.log([
-    '用法：node scripts/check-deadlinks.mjs [--json]',
-    '',
-    '扫描 docs/ 下所有 Markdown 的内部链接与图片引用是否指向真实存在的文件。',
-    '外部 http(s) 链接不联网检查；纯锚点 #xxx 跳过。',
-    '退出码：0 = 全部通过，1 = 发现死链。',
-  ].join('\n'));
-  process.exit(0);
-}
-
-/**
- * 递归收集目录下所有 .md 文件。
- */
-function collectMarkdownFiles(dir) {
-  const results = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      results.push(...collectMarkdownFiles(full));
-    } else if (entry.name.endsWith('.md')) {
-      results.push(full);
-    }
-  }
-  return results;
 }
 
 /**
@@ -205,56 +179,72 @@ function scan(options = {}) {
   return { files: mdFiles.length, dead, missingBooks };
 }
 
-const args = parseArgs(process.argv.slice(2));
-const result = scan();
-const report = {
-  scannedFiles: result.files,
-  deadLinkCount: result.dead.length,
-  dead: result.dead,
-  missingBookCount: result.missingBooks.length,
-  missingBooks: result.missingBooks,
-  ...(result.error ? { error: result.error } : {}),
-};
+// --- CLI ---
+// main 守卫：被其它模块 import 时只提供导出，不执行全站扫描。
 
-if (args.json) {
-  console.log(JSON.stringify(report, null, 2));
-} else {
-  if (result.error) {
-    console.error(`✗ ${result.error}`);
-    process.exit(1);
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const args = parseArgs(process.argv.slice(2));
+  if (args.help) {
+    console.log([
+      '用法：node scripts/check-deadlinks.mjs [--json]',
+      '',
+      '扫描 docs/ 下所有 Markdown 的内部链接与图片引用是否指向真实存在的文件。',
+      '外部 http(s) 链接不联网检查；纯锚点 #xxx 跳过。',
+      '退出码：0 = 全部通过，1 = 发现死链。',
+    ].join('\n'));
+    process.exit(0);
   }
-  console.log(`扫描完成：${result.files} 个 Markdown 文件，${result.dead.length} 处死链。`);
-  if (result.dead.length > 0) {
-    console.log('');
-    // 按文件分组打印
-    const byFile = new Map();
-    for (const d of result.dead) {
-      if (!byFile.has(d.file)) byFile.set(d.file, []);
-      byFile.get(d.file).push(d);
+
+  const result = scan();
+  const report = {
+    scannedFiles: result.files,
+    deadLinkCount: result.dead.length,
+    dead: result.dead,
+    missingBookCount: result.missingBooks.length,
+    missingBooks: result.missingBooks,
+    ...(result.error ? { error: result.error } : {}),
+  };
+
+  if (args.json) {
+    console.log(JSON.stringify(report, null, 2));
+  } else {
+    if (result.error) {
+      console.error(`✗ ${result.error}`);
+      process.exit(1);
     }
-    for (const [file, items] of byFile) {
-      console.log(`▼ ${file}`);
-      for (const it of items) {
-        const tag = it.kind === 'image' ? '[图片]' : '[链接]';
-        console.log(`  ${it.line.toString().padStart(4)}行  ${tag}  ${it.target}`);
-      }
+    console.log(`扫描完成：${result.files} 个 Markdown 文件，${result.dead.length} 处死链。`);
+    if (result.dead.length > 0) {
       console.log('');
+      // 按文件分组打印
+      const byFile = new Map();
+      for (const d of result.dead) {
+        if (!byFile.has(d.file)) byFile.set(d.file, []);
+        byFile.get(d.file).push(d);
+      }
+      for (const [file, items] of byFile) {
+        console.log(`▼ ${file}`);
+        for (const it of items) {
+          const tag = it.kind === 'image' ? '[图片]' : '[链接]';
+          console.log(`  ${it.line.toString().padStart(4)}行  ${tag}  ${it.target}`);
+        }
+        console.log('');
+      }
+      console.log(`共 ${result.dead.length} 处死链分布在 ${byFile.size} 个文件中。`);
+    } else {
+      console.log('✓ 未发现内部死链。');
     }
-    console.log(`共 ${result.dead.length} 处死链分布在 ${byFile.size} 个文件中。`);
-  } else {
-    console.log('✓ 未发现内部死链。');
-  }
-  if (result.missingBooks.length > 0) {
-    console.log('');
-    console.log(`▼ books.json 中 ${result.missingBooks.length} 个 slug 缺失对应目录或 index.md：`);
-    for (const m of result.missingBooks) {
-      console.log(`  ${m.slug}${m.title ? `（${m.title}）` : ''}  ${m.missing}：${m.dir}`);
+    if (result.missingBooks.length > 0) {
+      console.log('');
+      console.log(`▼ books.json 中 ${result.missingBooks.length} 个 slug 缺失对应目录或 index.md：`);
+      for (const m of result.missingBooks) {
+        console.log(`  ${m.slug}${m.title ? `（${m.title}）` : ''}  ${m.missing}：${m.dir}`);
+      }
+    } else {
+      console.log('✓ books.json 登记的 slug 全部有对应目录。');
     }
-  } else {
-    console.log('✓ books.json 登记的 slug 全部有对应目录。');
   }
-}
 
-if (result.dead.length > 0 || result.missingBooks.length > 0) process.exit(1);
+  if (result.dead.length > 0 || result.missingBooks.length > 0) process.exit(1);
+}
 
 export { scan, checkBooksRegistry, extractLinkTargets, shouldSkip };

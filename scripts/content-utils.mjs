@@ -11,7 +11,7 @@
  * - loadBooks / countChapters 以 books.json（顶层数组）为单一数据源。
  */
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
 
 /**
@@ -23,6 +23,13 @@ export function readJson(file, fallback) {
   } catch {
     return fallback
   }
+}
+
+/**
+ * 以两空格缩进 + 末尾换行的格式写 JSON 文件（books.json 等注册表产物的统一格式）。
+ */
+export function writeJson(file, value) {
+  writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`, 'utf8')
 }
 
 /**
@@ -39,6 +46,21 @@ export function walkMarkdown(dir, out = []) {
     } else if (extname(entry).toLowerCase() === '.md' && entry.toLowerCase() !== 'index.md') {
       out.push(full)
     }
+  }
+  return out
+}
+
+/**
+ * 递归收集目录下所有 .md 文件（后缀大小写不敏感，包含 index.md）。
+ * 与 walkMarkdown 的区别：不排除 index.md。目录不存在时返回 out（空数组）。
+ */
+export function collectMarkdownFiles(dir, out = []) {
+  if (!existsSync(dir)) return out
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry)
+    const stat = statSync(full)
+    if (stat.isDirectory()) collectMarkdownFiles(full, out)
+    else if (extname(entry).toLowerCase() === '.md') out.push(full)
   }
   return out
 }
