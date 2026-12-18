@@ -4,7 +4,7 @@ import { basename, dirname, extname, join, relative, resolve, sep } from 'path'
 import { inflateRawSync } from 'zlib'
 import { fileURLToPath } from 'url'
 import { updateSidebarForBook } from './generate-sidebar.mjs'
-import { readJson, walkMarkdown, sortMarkdown } from './content-utils.mjs'
+import { readJson, walkMarkdown, sortMarkdown, writeJson } from './content-utils.mjs'
 import { GENRES, genreKeys } from '../docs/.vitepress/genres-registry.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -45,10 +45,6 @@ function validateGenre(genre) {
   if (!GENRES.some(g => g.key === genre)) {
     throw new Error(`未知的展示分类 --genre ${genre}。可选值：${genreKeys().join(' / ')}`)
   }
-}
-
-function writeJson(file, value) {
-  writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`, 'utf8')
 }
 
 function hashText(text) {

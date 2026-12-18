@@ -4,34 +4,72 @@ import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { categoryStats, formatMinutes, splitDuration } from '../docs/.vitepress/theme/statsCore.mjs'
+import { GENRES } from '../docs/.vitepress/genres-registry.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 // 用真实 books.json 做全量断言，避免夹具漂移导致口径失真。
-// 下方的 total/各分类计数/总时长是刻意冻结的快照守卫：增删书籍后需同步更新这几个数字。
+// 计数断言按「独立口径重算」对比，不冻结具体数字：增删书籍无需改测试，
+// 只有归类规则本身实现错误时才会失败。
 const realBooks = JSON.parse(readFileSync(join(here, '../books.json'), 'utf-8'))
 
-test('real books.json: total equals registry size and per-genre counts match', () => {
+/**
+ * 独立口径重算（不复用 groupBooks）：写了合法 genre 的书归该 genre 注册的
+ * nav 侧；否则按 category 兜底——booklet 进 group 侧兜底组，ebook 进 top 侧
+ * 兜底组，link 侧无兜底。
+ */
+function recount(books) {
+  const sides = { group: new Map(), top: new Map(), link: new Map() }
+  const rest = { group: 0, top: 0 }
+  for (const book of books) {
+    const genre = GENRES.find(g => g.key === book.genre)
+    if (genre) {
+      const counts = sides[genre.nav]
+      counts.set(genre.key, (counts.get(genre.key) || 0) + 1)
+      continue
+    }
+    const isBooklet = (book.category || 'booklet') === 'booklet'
+    if (isBooklet) rest.group += 1
+    else rest.top += 1
+  }
+  return { sides, rest }
+}
+
+test('real books.json: total equals registry size and per-key counts match an independent recount', () => {
   const stats = categoryStats(realBooks)
   assert.equal(stats.total, realBooks.length)
-  assert.equal(stats.total, 43)
 
-  const groupCounts = Object.fromEntries(stats.group.map(r => [r.key, r.count]))
-  assert.deepEqual(groupCounts, { ai: 4, frontend: 4, backend: 2, devops: 3, career: 3 })
-  const topCounts = Object.fromEntries(stats.top.map(r => [r.key, r.count]))
-  assert.deepEqual(topCounts, { literature: 8, history: 7, cognition: 9, finance: 2 })
-  const linkCounts = Object.fromEntries(stats.link.map(r => [r.key, r.count]))
-  assert.deepEqual(linkCounts, { articles: 1 })
+  const { sides, rest } = recount(realBooks)
+  for (const side of ['group', 'top', 'link']) {
+    const actual = Object.fromEntries(stats[side].filter(r => r.key !== null).map(r => [r.key, r.count]))
+    assert.deepEqual(actual, Object.fromEntries(sides[side]), `side=${side}`)
+  }
+
+  // 兜底行计数一致（没有兜底书时输出里不会有 key 为 null 的行）
+  const groupRest = stats.group.find(r => r.key === null)
+  assert.equal(groupRest ? groupRest.count : 0, rest.group)
+  const topRest = stats.top.find(r => r.key === null)
+  assert.equal(topRest ? topRest.count : 0, rest.top)
 })
 
 test('rows follow registry order and carry registry label/icon', () => {
   const stats = categoryStats(realBooks)
-  assert.deepEqual(stats.group.map(r => r.key), ['ai', 'frontend', 'backend', 'devops', 'career'])
-  assert.equal(stats.group[0].label, 'AI 与智能体')
-  assert.equal(stats.group[0].icon, '🤖')
-  assert.deepEqual(stats.top.map(r => r.key), ['literature', 'history', 'cognition', 'finance'])
-  assert.equal(stats.top[0].label, '文学小说')
-  assert.deepEqual(stats.link.map(r => r.key), ['articles'])
-  assert.equal(stats.link[0].label, '文章收藏')
+  const { sides } = recount(realBooks)
+  for (const side of ['group', 'top', 'link']) {
+    // 期望顺序 = 注册表顺序 ∩ 独立重算里有书的 genre（空组被过滤，兜底行恒在末尾）
+    const expectedKeys = GENRES.filter(g => g.nav === side && sides[side].has(g.key)).map(g => g.key)
+    const actualKeys = stats[side].map(r => r.key).filter(key => key !== null)
+    assert.deepEqual(actualKeys, expectedKeys, `side=${side}`)
+    assert.equal(stats[side].at(-1)?.key === null, stats[side].some(r => r.key === null), `兜底行必须在末尾：side=${side}`)
+  }
+  for (const row of [...stats.group, ...stats.top, ...stats.link]) {
+    const genre = GENRES.find(g => g.key === row.key)
+    if (genre) {
+      assert.equal(row.label, genre.label, `key=${row.key}`)
+      assert.equal(row.icon, genre.icon, `key=${row.key}`)
+    } else {
+      assert.equal(row.label, '未分类')
+    }
+  }
 })
 
 test('显式 genre 跨 category：ebook + group genre 计入 group 侧而非 top', () => {
@@ -90,7 +128,7 @@ test('formatMinutes 与首页口径一致', () => {
   assert.equal(formatMinutes(60), '1 小时')
   assert.equal(formatMinutes(90), '1½ 小时')
   assert.equal(formatMinutes(91), '2 小时')
-  assert.equal(formatMinutes(16070), '268 小时') // 当前全站总阅读时长
+  assert.equal(formatMinutes(16070), '268 小时')
 })
 
 test('splitDuration 把时长文案拆成数值与单位', () => {

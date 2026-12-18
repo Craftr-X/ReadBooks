@@ -3,17 +3,22 @@
  * verify-import.mjs — Post-import verification for a book slug.
  *
  * Usage:
- *   node scripts/verify-import.mjs <slug>
+ *   node scripts/verify-import.mjs <slug> [--build]
  *
- * Checks every requirement from the Book Import Quality Contract and outputs
- * a JSON report with pass/fail per check. Exit code 0 = all passed, 1 = any failed.
+ * By default this runs structural checks only and does NOT build (finishes in
+ * seconds); run `npm run build` separately once per import. Pass --build to
+ * restore the old behavior of building as part of verification.
+ *
+ * Outputs a JSON report with pass/fail per check. Exit code 0 = all passed,
+ * 1 = any failed.
  */
 
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve, dirname, relative } from 'node:path';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { collectLeafItems } from './generate-sidebar.mjs';
+import { collectMarkdownFiles } from './content-utils.mjs';
 import { genreKeys } from '../docs/.vitepress/genres-registry.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -24,22 +29,6 @@ function fail(check, detail) {
 
 function pass(check) {
   return { check, status: 'pass' };
-}
-
-/**
- * Recursively collect all .md files in a directory.
- */
-function collectMarkdownFiles(dir) {
-  const results = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      results.push(...collectMarkdownFiles(full));
-    } else if (entry.name.endsWith('.md')) {
-      results.push(full);
-    }
-  }
-  return results;
 }
 
 /**
@@ -126,7 +115,8 @@ function isSidebarVisible(filePath) {
 
 function verify(slug, options = {}) {
   const root = options.root || ROOT;
-  const runBuild = options.runBuild !== false;
+  // 构建是显式开启项：默认只做结构自检，全站 build 由验收流程单独跑一次。
+  const runBuild = options.runBuild === true;
   const booksDir = join(root, 'docs', 'books');
   const results = [];
   const bookDir = join(booksDir, slug);
@@ -345,13 +335,15 @@ function verify(slug, options = {}) {
 // --- CLI ---
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const slug = process.argv[2];
+  const argv = process.argv.slice(2);
+  const runBuild = argv.includes('--build');
+  const slug = argv.find(a => a !== '--build');
   if (!slug) {
-    console.error('Usage: node scripts/verify-import.mjs <slug>');
+    console.error('Usage: node scripts/verify-import.mjs <slug> [--build]');
     process.exit(2);
   }
 
-  const results = verify(slug);
+  const results = verify(slug, { runBuild });
   const passed = results.filter(r => r.status === 'pass').length;
   const failed = results.filter(r => r.status === 'fail').length;
 
