@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { generateSidebar } from './generate-sidebar.mjs'
 import { generateContentStats } from './generate-content-stats.mjs'
 import {
+  findBookReferences,
   findCandidates,
   normalizeSlug,
   collectRemovalInfo,
@@ -202,6 +203,30 @@ test('docs 内硬编码引用默认阻断；--force 放行但自检报告失败�
     assert.equal(failed.length, 1)
     assert.equal(failed[0].check, 'docs-references')
     assert.match(failed[0].detail, /docs\/index\.md/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('findBookReferences 忽略书自身目录内引用，不误排除同前缀目录，且返回 POSIX 路径', () => {
+  const root = makeProject()
+  try {
+    setupTwoBooks(root)
+    writeBook(root, 'alpha-2', ['01-相关'])
+    writeFileSync(
+      join(root, 'docs', 'books', 'alpha', '01-开篇.md'),
+      '# 开篇\n\n回到 [目录](/books/alpha/)\n',
+    )
+    writeFileSync(
+      join(root, 'docs', 'books', 'alpha-2', '01-相关.md'),
+      '# 相关\n\n前作 [Alpha](/books/alpha/) 与本作 [Alpha 2](/books/alpha-2/)\n',
+    )
+
+    const refs = findBookReferences('alpha', { root })
+    assert.equal(refs.docs.length, 1)
+    assert.equal(refs.docs[0].file, 'docs/books/alpha-2/01-相关.md')
+    assert.equal(refs.readme.length, 1)
+    assert.equal(refs.readme[0].file, 'README.md')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
