@@ -20,7 +20,7 @@
 
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { generateSidebar } from './generate-sidebar.mjs'
@@ -107,7 +107,7 @@ function findBookReferences(slug, options = {}) {
   const pattern = referencePattern(slug)
   const hits = []
   const scanFile = filePath => {
-    const rel = relative(root, filePath)
+    const rel = relative(root, filePath).split(sep).join('/')
     const lines = readFileSync(filePath, 'utf8').split('\n')
     lines.forEach((line, index) => {
       if (pattern.test(line)) hits.push({ file: rel, line: index + 1, text: line.trim() })
@@ -117,7 +117,7 @@ function findBookReferences(slug, options = {}) {
   const docsDir = join(root, 'docs')
   const excludedDir = join(docsDir, 'books', slug)
   for (const file of collectMarkdownFiles(docsDir)) {
-    if (file === excludedDir || file.startsWith(`${excludedDir}${join('')}`) || file.startsWith(excludedDir + '/')) continue
+    if (file === excludedDir || file.startsWith(`${excludedDir}${sep}`) || file.startsWith(`${excludedDir}/`)) continue
     scanFile(file)
   }
   const readmePath = join(root, 'README.md')
