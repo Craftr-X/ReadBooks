@@ -299,5 +299,12 @@
     "desc": "韩国前总统李明博自传：从贫困少年到现代集团CEO、首尔市长、总统的成长与经营人生",
     "category": "ebook",
     "genre": "history"
+  },
+  {
+    "slug": "zhishen-shinei",
+    "title": "置身事内：中国政府与经济发展",
+    "desc": "兰小欢：从微观机制到宏观现象，解读中国政府在经济发展中的角色",
+    "category": "ebook",
+    "genre": "history"
   }
 ]
