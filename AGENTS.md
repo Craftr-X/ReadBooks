@@ -70,7 +70,7 @@
 
 ### 本地导入按钮（dev-only）
 
-给人用的第二个导入入口：`npm run dev` 后页面右下角的「导入电子书」。只收 EPUB，背后跑的是同一条 `import-book.mjs`（预览即 `--dry-run`），导入后自动跑快校验；不做 git 写操作，只列出下一步命令供复制。agent 批量操作仍用 CLI。
+给人用的第二个导入入口：`npm run dev` 后页面右下角的「导入电子书」。只收 EPUB，背后跑的是同一条 `import-book.mjs`（预览即 `--dry-run`），导入后自动跑快校验；不做 git 写操作，只列出下一步命令供复制。选完文件后会按文件名预填书名和拼音 slug，并按 EPUB 简介或作者预填简介，仍可手改。agent 批量操作仍用 CLI。
 
 - 代码：插件 `docs/.vitepress/dev-import/index.mjs`（在 `config.mts` 的 `vite.plugins` 注册）、界面 `docs/.vitepress/dev-import/client.js` + `ImportPanel.vue`、接口与编排 `scripts/import-workflow.mjs`。
 - 线上零变化：插件 `apply: 'serve'`，`npm run build` 不加载；`npm run preview` 时 serve 钩子不生效。改这些文件后，构建完要确认 `grep -rlE "\.vitepress/dev-import|__dev-import|导入电子书" dist/` 零命中。

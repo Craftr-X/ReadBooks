@@ -21,6 +21,7 @@ import { createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, re
 import { tmpdir } from 'node:os'
 import { join, relative, resolve, sep } from 'node:path'
 import { randomUUID } from 'node:crypto'
+import { pinyin } from 'pinyin-pro'
 import { genreKeys } from '../docs/.vitepress/genres-registry.mjs'
 import { referencePattern } from './content-utils.mjs'
 
@@ -550,18 +551,26 @@ export function createImportApi(options = {}) {
         }
         uploads.set(uploadId, { id: uploadId, name, size, path: finalPath })
         loadImportBook()
-          .then(({ slugCandidate }) => {
-            // 预填：书名取文件名；slug 仅在文件名（去扩展名）纯 ASCII 时自动给，中文或中英混合留空
-            const stem = name.replace(/\.epub$/i, '')
-            const asciiOnly = /^[\x00-\x7F]+$/.test(stem)
-            const candidate = asciiOnly ? slugCandidate(stem) : ''
+          .then(({ slugCandidate, parseOpf, readZipEntries }) => {
+            // 预填：书名取文件名；slug 由文件名转拼音；简介优先 EPUB 自带，否则「作者：…」
+            const stem = name.replace(/\.epub$/i, '').trim()
+            const roman = pinyin(stem, { toneType: 'none', nonZh: 'consecutive' })
+            const candidate = slugCandidate(roman)
+            let desc = ''
+            try {
+              const opf = parseOpf(readZipEntries(finalPath))
+              const metaDesc = String(opf.description || '').replace(/\s+/g, ' ').trim()
+              desc = metaDesc || (opf.creator ? `作者：${opf.creator}` : '')
+            } catch {
+              desc = ''
+            }
             settled = true
             sendJson(res, 201, {
               ok: true,
               uploadId,
               name,
               size,
-              suggested: { title: stem, slug: SLUG_PATTERN.test(candidate) ? candidate : '' },
+              suggested: { title: stem, slug: SLUG_PATTERN.test(candidate) ? candidate : '', desc },
             })
             log(`已接收上传：${name}（${size} 字节）`)
           })

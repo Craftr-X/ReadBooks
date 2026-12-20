@@ -203,6 +203,7 @@ async function uploadFile(file: File) {
     resetFormFields()
     if (data.suggested?.title) title.value = data.suggested.title
     if (data.suggested?.slug) slug.value = data.suggested.slug
+    if (data.suggested?.desc) desc.value = data.suggested.desc
   } catch (e) {
     showError(e)
   } finally {

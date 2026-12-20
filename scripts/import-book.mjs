@@ -427,6 +427,7 @@ function parseOpf(entries) {
   return {
     title: tagText(opf, 'title'),
     creator: tagText(opf, 'creator'),
+    description: tagText(opf, 'description'),
     opfDir,
     manifest,
     spine,

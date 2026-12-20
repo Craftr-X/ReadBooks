@@ -216,7 +216,7 @@ function chapterBody(marker, bulk) {
  *   bulk      正文放大倍数（默认 1；每章可见文本约 483 × bulk 字），用于造出跑得更久的导入任务
  * @returns {Buffer}
  */
-export function buildEpub({ title = '测试书', chapters = 3, bulk = 1 } = {}) {
+export function buildEpub({ title = '测试书', chapters = 3, bulk = 1, creator = '测试作者', description = '' } = {}) {
   if (!Number.isInteger(chapters) || chapters < 1 || chapters > 99) {
     throw new Error(`chapters 必须是 1–99 的整数：${chapters}`)
   }
@@ -250,7 +250,8 @@ export function buildEpub({ title = '测试书', chapters = 3, bulk = 1 } = {}) 
       '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid">',
       '  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">',
       `    <dc:title>${title}</dc:title>`,
-      '    <dc:creator>测试作者</dc:creator>',
+      ...(creator ? [`    <dc:creator>${creator}</dc:creator>`] : []),
+      ...(description ? [`    <dc:description>${description}</dc:description>`] : []),
       '  </metadata>',
       '  <manifest>',
       manifest,

@@ -61,6 +61,11 @@ test('ImportPanel.vue：导入成功或换文件后重置 force / 简介 / 书�
   assert.ok(/deepJob\.value\s*=\s*null/.test(panel), '换文件或导入成功后应清空 deepJob')
 })
 
+test('ImportPanel.vue：上传成功后把 suggested.desc 填进简介', () => {
+  assert.ok(panel.includes('data.suggested?.desc') || panel.includes('data.suggested.desc'), '上传后应读取 suggested.desc')
+  assert.ok(/desc\.value\s*=\s*data\.suggested/.test(panel), '上传后应把建议简介写入 desc')
+})
+
 test('ImportPanel.vue：导入失败文案区分 existingTarget 与 partial', () => {
   assert.ok(panel.includes('existingTarget'), '失败提示应读取 existingTarget')
   assert.ok(panel.includes('partial'), '失败提示应读取 partial')

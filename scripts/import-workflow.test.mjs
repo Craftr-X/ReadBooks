@@ -789,17 +789,17 @@ test('HTTP：POST upload 成功 → 201 + uploadId/name/size/suggested，文件�
     assert.equal(json.ok, true)
     assert.equal(json.name, '测试书.epub')
     assert.equal(json.size, epub.length)
-    assert.deepEqual(json.suggested, { title: '测试书', slug: '' }, '中文名 slug 化后不合法 → 空串')
+    assert.deepEqual(json.suggested, { title: '测试书', slug: 'ce-shi-shu', desc: '作者：测试作者' }, '中文书名转拼音，无简介时用作者')
     assert.deepEqual(readFileSync(join(ctx.stagingDir, `${json.uploadId}.epub`)), epub)
 
     // 大写扩展名也接受；英文名去掉扩展名作为 title，并给出纯转写的 slug 建议（没有哈希兜底）
     const ascii = assertJsonResponse(await uploadEpub(ctx, { filename: 'My Great Book.EPUB' }), 201, 'POST upload 英文名')
     assert.equal(ascii.name, 'My Great Book.EPUB')
-    assert.deepEqual(ascii.suggested, { title: 'My Great Book', slug: 'my-great-book' })
+    assert.deepEqual(ascii.suggested, { title: 'My Great Book', slug: 'my-great-book', desc: '作者：测试作者' })
     const clean = assertJsonResponse(await uploadEpub(ctx, { filename: 'Clean Name.epub' }), 201, 'POST upload 空格分隔')
-    assert.deepEqual(clean.suggested, { title: 'Clean Name', slug: 'clean-name' })
+    assert.deepEqual(clean.suggested, { title: 'Clean Name', slug: 'clean-name', desc: '作者：测试作者' })
     const wanli = assertJsonResponse(await uploadEpub(ctx, { filename: '万历十五年.epub' }), 201, 'POST upload 纯中文名')
-    assert.deepEqual(wanli.suggested, { title: '万历十五年', slug: '' })
+    assert.deepEqual(wanli.suggested, { title: '万历十五年', slug: 'wan-li-shi-wu-nian', desc: '作者：测试作者' })
 
     const uploadIds = [json, ascii, clean, wanli].map(result => result.uploadId)
     assert.equal(new Set(uploadIds).size, 4, '每次上传的 uploadId 都不同')
@@ -1484,11 +1484,11 @@ test('HTTP：upload 正文收齐后 rename 失败必须返回 500 INTERNAL JSON�
   }
 })
 
-test('HTTP：upload 文件名「Node.js 设计模式.epub」→ suggested.slug 为空串（title 仍是 stem）', async () => {
+test('HTTP：upload 文件名「Node.js 设计模式.epub」→ 中英混合也给出拼音 slug', async () => {
   const ctx = await setupHttp()
   try {
     const mixed = assertJsonResponse(await uploadEpub(ctx, { filename: 'Node.js 设计模式.epub' }), 201, '混排文件名')
-    assert.deepEqual(mixed.suggested, { title: 'Node.js 设计模式', slug: '' })
+    assert.deepEqual(mixed.suggested, { title: 'Node.js 设计模式', slug: 'node-js-she-ji-mo-shi', desc: '作者：测试作者' })
   } finally {
     await ctx.cleanup()
   }
@@ -1506,11 +1506,34 @@ test('HTTP：upload 文件名「Node.js.epub」→ suggested.slug 为非空合�
   }
 })
 
-test('HTTP：upload 文件名「设计模式 Node.epub」→ suggested.slug 为空串', async () => {
+test('HTTP：upload 文件名「设计模式 Node.epub」→ 中文在前也给出拼音 slug', async () => {
   const ctx = await setupHttp()
   try {
     const mixedCn = assertJsonResponse(await uploadEpub(ctx, { filename: '设计模式 Node.epub' }), 201, '中文+ASCII 文件名')
-    assert.deepEqual(mixedCn.suggested, { title: '设计模式 Node', slug: '' })
+    assert.deepEqual(mixedCn.suggested, { title: '设计模式 Node', slug: 'she-ji-mo-shi-node', desc: '作者：测试作者' })
+  } finally {
+    await ctx.cleanup()
+  }
+})
+
+test('HTTP：upload 优先用 EPUB 自带简介，并去掉其中的标签', async () => {
+  const ctx = await setupHttp()
+  try {
+    const epub = buildEpub({ title: '测试书', description: '<p>第一句 &amp; 第二句</p>' })
+    const json = assertJsonResponse(await uploadEpub(ctx, { filename: '测试书.epub', epub }), 201, '带简介的 EPUB')
+    assert.equal(json.suggested.desc, '第一句 & 第二句')
+  } finally {
+    await ctx.cleanup()
+  }
+})
+
+test('HTTP：upload 既无简介也无作者时，suggested.desc 为空串', async () => {
+  const ctx = await setupHttp()
+  try {
+    const epub = buildEpub({ title: '测试书', creator: '' })
+    const json = assertJsonResponse(await uploadEpub(ctx, { filename: '测试书.epub', epub }), 201, '无简介无作者')
+    assert.equal(json.suggested.desc, '')
+    assert.equal(json.suggested.slug, 'ce-shi-shu')
   } finally {
     await ctx.cleanup()
   }
