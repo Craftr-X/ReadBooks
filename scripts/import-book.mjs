@@ -4,7 +4,7 @@ import { basename, dirname, extname, join, relative, resolve, sep } from 'path'
 import { inflateRawSync } from 'zlib'
 import { fileURLToPath } from 'url'
 import { updateSidebarForBook } from './generate-sidebar.mjs'
-import { readJson, walkMarkdown, sortMarkdown, writeJson } from './content-utils.mjs'
+import { readJson, referencePattern, walkMarkdown, sortMarkdown, writeJson } from './content-utils.mjs'
 import { GENRES, genreKeys } from '../docs/.vitepress/genres-registry.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -53,14 +53,18 @@ function hashText(text) {
   return Math.abs(hash).toString(36)
 }
 
-function slugify(value) {
-  const slug = String(value || '')
+/** 纯转写：小写、非 [a-z0-9] 折成连字符；没有可用字符时返回空串 */
+function slugCandidate(value) {
+  return String(value || '')
     .normalize('NFKD')
     .toLowerCase()
     .replace(/['"]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-  return slug || `book-${hashText(String(value || 'book')).slice(0, 6)}`
+}
+
+function slugify(value) {
+  return slugCandidate(value) || `book-${hashText(String(value || 'book')).slice(0, 6)}`
 }
 
 function titleFileSegment(value) {
@@ -114,8 +118,8 @@ function writeIndex(bookDir, title, desc, mdFiles) {
   const lines = [
     '---',
     'layout: doc',
-    `title: ${title}`,
-    desc ? `description: ${desc}` : '',
+    `title: ${JSON.stringify(title)}`,
+    desc ? `description: ${JSON.stringify(desc)}` : '',
     'aside: false',
     'editLink: false',
     '---',
@@ -763,6 +767,7 @@ function preview(info, targetDir) {
   console.log(`- slug：${info.slug}`)
   console.log(`- 章节数量：${info.chapterCount}`)
   console.log(`- 目标路径：${targetDir}`)
+  console.log(`- README 表格：${readmeSectionFor(info).label}`)
   if (info.warnings.length > 0) {
     console.log('- 可疑项：')
     for (const warning of info.warnings) console.log(`  - ${warning}`)
@@ -808,6 +813,97 @@ function commitTarget(tempDir, targetDir, force) {
     if (backupDir && existsSync(backupDir) && !existsSync(targetDir)) renameSync(backupDir, targetDir)
     throw error
   }
+}
+
+// README「内容目录」的三张表。选表口径与 genres-registry 的 groupBooks 一致：显式合法
+// genre 按其 nav 归侧，否则按来源类型兜底——README 表格与站点导航始终把书归到同一类。
+const README_SECTIONS = {
+  booklet: { heading: '### 技术小册', label: '技术小册' },
+  ebook: { heading: '### 电子书', label: '电子书' },
+  articles: { heading: '### 文章收藏', label: '文章收藏' },
+}
+const GENRE_NAV_SECTION = { group: 'booklet', top: 'ebook', link: 'articles' }
+
+function readmeSectionFor(info) {
+  const genre = GENRES.find(g => g.key === info.genre)
+  if (genre) return README_SECTIONS[GENRE_NAV_SECTION[genre.nav]]
+  return README_SECTIONS[info.kind === 'epub' ? 'ebook' : 'booklet']
+}
+
+/** 表格单元格：换行连同两侧空白折叠成空格；未转义的竖线转义，已是 \| 的不动 */
+function readmeCell(text) {
+  return String(text ?? '')
+    .replace(/\s*(?:\r\n|\r|\n)+\s*/g, ' ')
+    .replace(/(?<!\\)\|/g, '\\|')
+    .trim()
+}
+
+/**
+ * 在 README「内容目录」里登记（或更新）一本书的表格行。
+ * - 已有同一 slug 的行：目标表内的第一条原位替换，其它重复行删除；书换了分类则挪到新表
+ * - 没有行：追加到目标表最后一行之后
+ * - README 不存在或找不到目标表：只告警不写，由 verify-import 的 README 检查兜底报出
+ * 返回 'inserted' | 'updated' | 'unchanged' | 'skipped'。
+ */
+function upsertReadmeRow(info, options = {}) {
+  const readmePath = join(options.root || root, 'README.md')
+  const section = readmeSectionFor(info)
+  if (!existsSync(readmePath)) return 'skipped'
+
+  const raw = readFileSync(readmePath, 'utf8')
+  const eol = raw.includes('\r\n') ? '\r\n' : '\n'
+  const lines = raw.split(/\r?\n/)
+  if (lines[lines.length - 1] === '') lines.pop()
+
+  const isRow = line => line.trim().startsWith('|')
+  const headingIndex = lines.findIndex(line => line.trim() === section.heading)
+  let sectionEnd = -1
+  let firstRow = -1
+  let lastRow = -1
+  if (headingIndex !== -1) {
+    sectionEnd = lines.findIndex((line, index) => index > headingIndex && line.trim().startsWith('#'))
+    if (sectionEnd === -1) sectionEnd = lines.length
+    firstRow = lines.findIndex((line, index) => index > headingIndex && index < sectionEnd && isRow(line))
+    if (firstRow !== -1) {
+      lastRow = firstRow
+      while (lastRow + 1 < sectionEnd && isRow(lines[lastRow + 1])) lastRow += 1
+    }
+  }
+  if (headingIndex === -1 || lastRow === -1) {
+    console.warn(`⚠ README 中找不到「${section.heading}」表格，未登记该书。请手动在 README「内容目录」补一行。`)
+    return 'skipped'
+  }
+
+  const pattern = referencePattern(info.slug)
+  const matches = []
+  lines.forEach((line, index) => {
+    // 只把表格行当作可替换的行：正文里提到 books/<slug>/ 的句子不动
+    if (isRow(line) && pattern.test(line)) matches.push(index)
+  })
+  const row = `| ${readmeCell(info.title)} | ${readmeCell(info.desc)} | [开始阅读](./docs/books/${info.slug}/) |`
+  const insertAt = (array, index, item) => [...array.slice(0, index), item, ...array.slice(index)]
+
+  let next
+  let status
+  if (matches.length === 0) {
+    next = insertAt(lines, lastRow + 1, row)
+    status = 'inserted'
+  } else {
+    const kept = lines.filter((_, index) => !matches.includes(index))
+    const removedBefore = limit => matches.filter(index => index < limit).length
+    const inTable = matches.find(index => index >= firstRow && index <= lastRow)
+    if (inTable !== undefined) {
+      next = insertAt(kept, inTable - removedBefore(inTable), row)
+    } else {
+      next = insertAt(kept, lastRow + 1 - removedBefore(lastRow + 1), row)
+    }
+    status = 'updated'
+  }
+
+  const output = `${next.join(eol)}${eol}`
+  if (output === raw) return 'unchanged'
+  writeFileSync(readmePath, output, 'utf8')
+  return status
 }
 
 // 对刚导入的 book 目录自动运行 markdownlint --fix，根治 EPUB/掘金源常见的
@@ -876,6 +972,13 @@ function main() {
     commitTarget(tempDir, targetDir, args.force)
     rmSync(tempParent, { recursive: true, force: true })
     updateBooks(info)
+    // README「内容目录」表格行：verify-import 的 README 检查依赖它。写失败只告警，
+    // 不让已经落盘的书目录与 books.json 变成一次失败的导入
+    try {
+      upsertReadmeRow(info)
+    } catch (error) {
+      console.warn(`⚠ README 表格行写入失败：${error.message}。请手动在 README「内容目录」补一行。`)
+    }
     updateSidebarForBook(info)
     lintFixBook(targetDir)
     console.log('导入完成。')
@@ -900,7 +1003,10 @@ export {
   importEpub,
   readZipEntries,
   safeFileName,
+  slugCandidate,
+  slugify,
   titleFileSegment,
+  upsertReadmeRow,
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

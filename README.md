@@ -175,6 +175,7 @@ lang: zh-CN
 .
 ├── docs/                         # VitePress 文档站点源码
 │   ├── .vitepress/               # VitePress 配置、主题和组件
+│   │   └── dev-import/           # 本地导入按钮（仅 dev server，不进线上产物）
 │   ├── books/                    # 技术小册、电子书与文章收藏正文
 │   ├── stats/                    # 站点统计页
 │   ├── plans/                    # 内部规划文档（不发布，srcExclude 排除）
@@ -264,7 +265,9 @@ npm run import:book -- ./path/to/markdown-folder --slug my-book
 npm run import:book -- ./path/to/book.epub --slug my-book
 ```
 
-导入工具仅支持 Markdown 文件夹或无 DRM 的 EPUB 文件。默认禁止覆盖已有 `docs/books/<book-slug>/`，需要覆盖时显式添加 `--force`；只预览不写入时添加 `--dry-run`。导入完成后会写入 `docs/books/<book-slug>/`，并更新 `books.json` 和本地 `sidebar-generated.json`。
+导入工具仅支持 Markdown 文件夹或无 DRM 的 EPUB 文件。默认禁止覆盖已有 `docs/books/<book-slug>/`，需要覆盖时显式添加 `--force`；只预览不写入时添加 `--dry-run`。导入完成后会写入 `docs/books/<book-slug>/`，并更新 `books.json`、本 README 的「内容目录」表格行和本地 `sidebar-generated.json`。
+
+本地 `npm run dev` 时，页面右下角还有一个「导入电子书」按钮（仅本机开发时存在，线上站点不包含）：选 EPUB、填信息、先预览再导入，导入后自动跑结构自检、内容对账、全站死链、新书格式、残留扫描五项校验，并列出后续 git 命令供复制。它不做 git 写操作，建分支、提交、推送、发 PR 仍由你手动完成。
 
 下架书籍（一行入口，完整规范见 [`.agents/skills/book-removal/SKILL.md`](./.agents/skills/book-removal/SKILL.md)）：
 
@@ -289,7 +292,7 @@ node scripts/verify-import.mjs <slug>    # 单书导入后自检
 
 完整说明见：[`.agents/skills/local-book-import/SKILL.md`](./.agents/skills/local-book-import/SKILL.md)
 
-新增内容后，建议人工同步更新本 README 的“内容目录”表格；站点顶部导航和首页数量会从 `books.json` 自动更新。
+「内容目录」表格由导入器自动登记、由下架脚本自动清理。之后手动修改某本书的展示分类（genre）时，记得把对应的那一行挪到新的表；站点顶部导航和首页数量会从 `books.json` 自动更新。
 
 更新内容后建议先执行：
 

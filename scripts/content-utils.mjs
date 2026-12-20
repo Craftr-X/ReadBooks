@@ -105,3 +105,14 @@ export function loadBooks(root, fallback = []) {
 export function countChapters(root, slug) {
   return walkMarkdown(join(root, 'docs', 'books', slug)).length
 }
+
+/**
+ * 对某本书引用的匹配：`books/<slug>` 且前后不是 [a-z0-9-]，
+ * 同时覆盖站点绝对链接 `/books/<slug>/` 与仓库相对链接 `./docs/books/<slug>/`，
+ * 并避免 slug 前缀误伤（如 books/intro 不会命中 books/intro-2）。
+ * import-book 写 README 表格行与 remove-book 删行共用同一口径，两边漂移会删不掉对方写的行。
+ */
+export function referencePattern(slug) {
+  const escaped = String(slug).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(`(?<![a-z0-9-])books/${escaped}(?![a-z0-9-])`)
+}

@@ -4,6 +4,7 @@ import { join } from 'path'
 import { generateSidebar } from '../../scripts/generate-sidebar.mjs'
 import { groupBooks, FALLBACK } from './genres'
 import { deterministicSearchIndex } from './deterministic-search-index.mjs'
+import { devImport } from './dev-import/index.mjs'
 
 // 读取生成的侧边栏配置；若文件缺失（如 fresh clone 后未跑 prebuild），构建期兜底生成。
 const sidebarPath = join(__dirname, '../../sidebar-generated.json')
@@ -166,7 +167,8 @@ export default defineConfig({
     // VitePress 并发构建本地搜索索引，MiniSearch 内部短 ID 的分配顺序会抖动，
     // 导致索引 chunk 及其级联的 app/theme 文件名每次都变、全站 HTML 重写。
     // 规范化序列化结果后，同一份源码的构建产物字节一致，增量发布才真正生效。
-    plugins: [deterministicSearchIndex()],
+    // devImport 是 apply: 'serve' 的本地导入按钮：build 不加载；preview 时 serve 钩子不生效，线上产物不受影响。
+    plugins: [deterministicSearchIndex(), devImport()],
     build: {
       // Local search emits a large index chunk; regular page chunks should remain small.
       chunkSizeWarningLimit: 9000,

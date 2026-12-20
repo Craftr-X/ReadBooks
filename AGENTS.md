@@ -8,12 +8,13 @@
 - `books.json` 是唯一书籍注册表。`category` 只表示来源类型（`booklet`=Markdown 文件夹 / `ebook`=EPUB）；展示分组由可选的 `genre` 决定，注册表在 `docs/.vitepress/genres-registry.mjs`。
 - `sidebar-generated.json` 与 `content-stats.json` 是 prebuild 生成的 gitignore 产物：不手改、不提交。`sidebar-generated.json` 缺失时 `config.mts` 会兜底重建。
 - `dist/`、依赖、缓存、日志、IDE 文件不手动编辑、不入库。
+- 本地「导入电子书」按钮只在 `npm run dev` 时存在（插件 `apply: 'serve'`），线上构建不加载，预览时钩子不生效；代码位置与回滚见「本地导入按钮（dev-only）」。
 
 ## 常用命令
 
 | 命令 | 说明 |
 | --- | --- |
-| `npm run dev` | 启动 VitePress dev server。 |
+| `npm run dev` | 启动 VitePress dev server；页面右下角带本地「导入电子书」按钮（仅本机可用）。 |
 | `npm run build` | 先跑 prebuild（重建 `sidebar-generated.json` 与 `content-stats.json`）再构建到 `dist/`，不修改源 Markdown。本地约 6 分钟，放后台跑。 |
 | `npm run preview` | 本地预览构建产物。 |
 | `npm run generate:sidebar` | 内容结构变化后重建 `sidebar-generated.json`，并幂等刷新各书 `index.md` 的目录块。 |
@@ -45,6 +46,7 @@
 - 一次只动一个 slug。一次正常导入/下架只应改 `docs/books/<slug>/`、`books.json`、`README.md`，以及确有必要时的少量脚本/测试。
 - 不改其它书、站点主题、VitePress 配置、部署、评论、搜索、`dist/`。
 - 覆盖已有 `docs/books/<slug>/` 必须用户明确要求，并显式加 `--force`。
+- README「内容目录」表格行由导入器自动写入、由下架脚本按同一口径删除。手动改了某本书的 `genre` 后，要把它的 README 行挪到对应的表。
 
 ### docs/ 下的每个 .md 都会发布到公网
 
@@ -65,6 +67,18 @@
 ### 导入技术小册 / EPUB
 
 用户给本地小册/EPUB 要求上架时用。完整流程读 skill `local-book-import`（`.agents/skills/local-book-import/SKILL.md`）。最关键两条：显式传 `--slug`（小写 kebab-case）；先 `--dry-run` 预览再正式导入。
+
+### 本地导入按钮（dev-only）
+
+给人用的第二个导入入口：`npm run dev` 后页面右下角的「导入电子书」。只收 EPUB，背后跑的是同一条 `import-book.mjs`（预览即 `--dry-run`），导入后自动跑快校验；不做 git 写操作，只列出下一步命令供复制。agent 批量操作仍用 CLI。
+
+- 代码：插件 `docs/.vitepress/dev-import/index.mjs`（在 `config.mts` 的 `vite.plugins` 注册）、界面 `docs/.vitepress/dev-import/client.js` + `ImportPanel.vue`、接口与编排 `scripts/import-workflow.mjs`。
+- 线上零变化：插件 `apply: 'serve'`，`npm run build` 不加载；`npm run preview` 时 serve 钩子不生效。改这些文件后，构建完要确认 `grep -rlE "\.vitepress/dev-import|__dev-import|导入电子书" dist/` 零命中。
+- 只接受本机请求（回环地址 + 本机 Host + 同源 Origin）；`npm run dev -- --host` 开到局域网时按钮自动消失。
+- 覆盖已有书比 CLI 多一道守卫：旧书目录、`books.json`、`README.md` 有未提交改动就拒绝覆盖（恢复只能靠 git 历史）。先提交，或用 `git stash` 收起改动（只 `git add` 不算）。
+- 「重启开发服务器」不调用 Vite 的 `server.restart()`，而是改插件自身源文件的 mtime，走 VitePress 的配置依赖重建；成功后页面自动刷新、面板清空。
+- 排障：dev server 终端与浏览器 console 里相关日志都带 `[dev-import]` 前缀；接口不可用时按钮不渲染并告警。重启 15 秒内页面没刷新时，面板会提示看终端并重新 `npm run dev`。
+- 回滚：从 `config.mts` 的 `vite.plugins` 去掉 `devImport()` 一行，按钮与接口即完全停用。
 
 ### 收录单篇文章
 
@@ -94,4 +108,6 @@
 - 两空格缩进（JS/TS/Vue/JSON 及 Markdown 邻接配置）。
 - 脚本用 ESM `.mjs` + Node 内置模块；共享工具函数放 `scripts/content-utils.mjs`，不要在各脚本里重复实现。
 - 测试用 `node:test` + `node:assert/strict`，参照 `scripts/import-book.test.mjs`。
+- 测试里 spawn 仓库脚本时，临时目录要取真实路径（`realpathSync(mkdtempSync(...))`）：macOS 的 tmpdir 是符号链接，脚本的入口守卫比较的是 `import.meta.url` 的真实路径，经符号链接路径调用会静默跳过主逻辑并 exit 0。
+- `config.mts` 级联 import 到的文件都是 VitePress 的配置依赖，一改就重启 dev server；需要在那条链上引用脚本时用动态 `import()`，且路径必须是非字面量（变量或表达式），字面量 `import('./x.mjs')` 仍会被打进配置包（见 `scripts/import-workflow.mjs`）。
 - Markdown 文件名可读且有序（如 `01-开篇.md`）；书 slug 小写 kebab-case；中文标点与标题保持原样。

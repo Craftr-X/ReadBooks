@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url'
 
 import { generateSidebar } from './generate-sidebar.mjs'
 import { generateContentStats } from './generate-content-stats.mjs'
-import { collectMarkdownFiles, loadBooks, walkMarkdown, writeJson } from './content-utils.mjs'
+import { collectMarkdownFiles, loadBooks, referencePattern, walkMarkdown, writeJson } from './content-utils.mjs'
 
 const defaultRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -86,16 +86,6 @@ function findCandidates(books, keyword) {
       .filter(Boolean)
       .some(field => String(field).toLowerCase().includes(needle)),
   )
-}
-
-/**
- * 引用匹配：`books/<slug>` 且前后不是 [a-z0-9-]，
- * 同时覆盖站点绝对链接 `/books/<slug>/` 与仓库相对链接 `./docs/books/<slug>/`，
- * 并避免 slug 前缀误伤（如 books/intro 不会命中 books/intro-2）。
- */
-function referencePattern(slug) {
-  const escaped = slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(`(?<![a-z0-9-])books/${escaped}(?![a-z0-9-])`)
 }
 
 /**
