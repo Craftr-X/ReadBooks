@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress'
+import footnote from 'markdown-it-footnote'
 import { existsSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { generateSidebar } from '../../scripts/generate-sidebar.mjs'
@@ -259,6 +260,8 @@ export default defineConfig({
     config(md) {
       escapeVueBraces(md)
       renderMissingAssetPlaceholders(md)
+      // Markdown 脚注：正文 [^1] + 文末 [^1]: 注释，渲染为页内跳转的注释列表
+      md.use(footnote)
     },
   },
 })
