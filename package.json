@@ -21,6 +21,7 @@
     "verify:determinism": "node scripts/verify-build-determinism.mjs"
   },
   "devDependencies": {
+    "markdown-it-footnote": "^4.1.0",
     "markdownlint-cli2": "^0.17.0",
     "medium-zoom": "^1.1.0",
     "vitepress": "^1.6.4"

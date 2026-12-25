@@ -261,6 +261,56 @@ div[class*='language-'] {
   overflow-wrap: anywhere;
 }
 
+/* ========== 脚注 ========== */
+
+.vp-doc .footnotes-sep {
+  width: 120px;
+  margin: 36px auto 20px;
+  border: none;
+  border-top: 1px solid var(--vp-c-divider);
+}
+
+.vp-doc .footnotes {
+  font-size: 0.86em;
+  color: var(--vp-c-text-2);
+}
+
+.vp-doc .footnotes-list {
+  padding-left: 1.6em;
+}
+
+.vp-doc .footnote-item + .footnote-item {
+  margin-top: 8px;
+}
+
+.vp-doc .footnote-item p {
+  margin: 0;
+  line-height: 1.8;
+}
+
+.vp-doc .footnote-ref {
+  line-height: 0;
+}
+
+.vp-doc .footnote-ref a {
+  padding: 0 1px;
+  font-size: 0.78em;
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: none;
+}
+
+.vp-doc .footnote-backref {
+  margin-left: 4px;
+  color: var(--vp-c-text-3);
+  text-decoration: none;
+  border-bottom: none;
+}
+
+.vp-doc .footnote-backref:hover {
+  color: var(--vp-c-brand-1);
+}
+
 /* 表格美化 */
 .vp-doc table {
   border-radius: 8px;
