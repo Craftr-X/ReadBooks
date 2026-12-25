@@ -306,5 +306,12 @@
     "desc": "兰小欢：从微观机制到宏观现象，解读中国政府在经济发展中的角色",
     "category": "ebook",
     "genre": "history"
+  },
+  {
+    "slug": "junshen-zhengquan",
+    "title": "军绅政权：近代中国的军阀时期",
+    "desc": "陈志让著。北洋军阀史研究的经典著作，分析军绅政权的形成及军阀时期社会的变迁，讨论政治的离心力、派系斗争、宪法与传统、财政与军费等问题。",
+    "category": "booklet",
+    "genre": "history"
   }
 ]
