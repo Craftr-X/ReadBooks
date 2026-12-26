@@ -22,7 +22,7 @@ config:
   MD029: false   # ol-prefix: 书里有意的章节编号重置(1. 2. 3. 反复),非作者错误
   MD036: false   # no-emphasis-as-heading: 中文书用 **xxx** 作小标题是常见写法
   MD040: false   # fenced-code-language: 已由 fix-codeblock-lang.mjs 批量补全(813→1),规则仍关(残留/新导入需重跑脚本)
-  MD045: false   # no-alt-text: 1354 处图片空 alt,EPUB/掘金迁移残留,需语义补全,记 TODO
+  MD045: false   # no-alt-text: 保持关闭;装饰图与截图留空即可;缺字图片用脚本按书修,见 README
   MD046: false   # code-block-style: 书源用缩进式代码块,统一改 fenced 风险高
   MD055: false   # table-pipe-style: 表格管道风格不一致,可读性无影响
   MD028: false   # no-blanks-blockquote: FAQ 问答间有意空行分隔(career-guide/01 等)
