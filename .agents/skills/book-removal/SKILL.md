@@ -27,8 +27,8 @@ description: 从站点下架一本书（下架 / 删除 / remove book），零�
 
 0. 预检：`git status --short --branch` 确认工作树干净；从 `main` 建 `docs/remove-<slug>` 分支，不在 `main` 上直接动手。
 1. 定位：`npm run remove:book -- --find <书名关键词>`，用输出确认 slug；对照用户说的分类与 registry `genre`。
-2. 预览：`npm run remove:book -- --slug <slug> --dry-run`，把预览交给用户确认。
-3. 执行：`npm run remove:book -- --slug <slug>`。脚本自动删除 README 表格行、registry 条目、内容目录，并重建 `sidebar-generated.json` / `content-stats.json`。不要手改这些生成产物，也不要在脚本输出之后再加工。
+2. 预览：`npm run remove:book -- <slug> --dry-run`，把预览交给用户确认。
+3. 执行：`npm run remove:book -- <slug>`。脚本自动删除 README 表格行、registry 条目、内容目录，并重建 `sidebar-generated.json` / `content-stats.json`。不要手改这些生成产物，也不要在脚本输出之后再加工。
 4. 自检：确认脚本内置自检六项全部通过（registry / book-dir / sidebar / content-stats / readme / docs-references）。
 
 ## 验收
