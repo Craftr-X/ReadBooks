@@ -60,6 +60,7 @@ npm run import:book -- <输入路径> --slug <slug> --title "<书名>" --desc "<
 - 校验每个 Markdown 文件里的本地链接与图片引用都能解析（build 抓不全，`ignoreDeadLinks: true`）。
 - EPUB 内链在最终文件名确定后改写为生成的 `.md` 链接；解析不了且不安全的直接移除，绝不留源 `.html` 链接或 `filepos` 锚点。
 - 缺失图片从源复制补齐，或恢复 Markdown 图片语法。
+- **缺字图片检查（仅 EPUB 源）**：`node scripts/fix-epub-glyph-images.mjs --slug <slug>` 是只读报告，列出夹在未结句正文之间的小图——多为字体缺字被做成图片、导入后句子被截断。有命中就逐处看图认字，再用 `--map <图片文件名>=<接回文字>` 预览，确认后加 `--write` 接回正文，并删掉脚本提示的已无引用图片。掘金小册源的示意图属正常，不需要跑。
 - 章节重命名时手写整个 `index.md` 的 `## 目录` 块（顺序 + 显示文本）再跑 `npm run generate:sidebar`——见「已知坑」第 5 条。
 
 ### 4. 登记 README 表格行
