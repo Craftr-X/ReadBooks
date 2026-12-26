@@ -60,7 +60,6 @@ CraftX Books 是一个基于 VitePress 构建的在线阅读站点，发布到 G
 | 疾病原理 | 中医基础理论与疾病成因解析 | [开始阅读](./docs/books/jibing-yuanli/) |
 | 无悔追踪 | 作者：张策 | [开始阅读](./docs/books/wuhui-zhuizong/) |
 | 以日为鉴 | 借鉴日本“失去的三十年”在就业、学历、医疗、出海等领域的经验教训，写给普通人的经济衰退期生存与抉择指南 | [开始阅读](./docs/books/yi-ri-wei-jian/) |
-| 盐铁论 | 西汉·桓宽撰，记录汉昭帝时期盐铁专卖政策大辩论，经济思想与治国方略的千古名篇 | [开始阅读](./docs/books/yan-tie-lun/) |
 | 明朝那些事儿 | 当年明月著，以通俗幽默的笔法全景讲述明朝三百年兴衰 | [开始阅读](./docs/books/mingchao-naxieshier/) |
 | 我所理解的生活 | 韩寒杂文集，谈国事、世事、成长与自己的生活态度 | [开始阅读](./docs/books/wosuo-lijie-de-shenghuo/) |
 | 三重门 | 韩寒长篇小说处女作，少年林雨翔的校园与成长故事 | [开始阅读](./docs/books/sanzhongmen/) |
@@ -271,7 +270,7 @@ npm run import:book -- ./path/to/book.epub --slug my-book
 
 ```bash
 npm run remove:book -- --find <书名关键词> --dry-run   # 先预览
-npm run remove:book -- --slug <slug>                   # 确认后再删
+npm run remove:book -- <slug>                          # 确认后再删
 ```
 
 常用校验（导入 EPUB / 发 PR 前）：
