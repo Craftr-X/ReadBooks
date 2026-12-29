@@ -8,7 +8,8 @@
 export const READ_THRESHOLD = 0.85
 export const START_THRESHOLD = 0.15
 export const STORAGE_KEY = 'craftx:reading-progress'
-export const MAX_ENTRIES = 200
+// 全站 40+ 本书共 1700+ 章，提高 LRU 上限避免单本百章大书挤出其它在读书籍进度（~70KB << localStorage 5MB）
+export const MAX_ENTRIES = 1000
 
 /** @typedef {'unread'|'reading'|'read'} ChapterStatus */
 

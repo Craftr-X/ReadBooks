@@ -127,6 +127,6 @@ test('trimByLRU does not mutate the original map', () => {
 test('exported constants have expected values', () => {
   assert.equal(READ_THRESHOLD, 0.85)
   assert.equal(START_THRESHOLD, 0.15)
-  assert.equal(MAX_ENTRIES, 200)
+  assert.equal(MAX_ENTRIES, 1000)
   assert.equal(STORAGE_KEY, 'craftx:reading-progress')
 })

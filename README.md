@@ -10,14 +10,16 @@ CraftX Books 是一个基于 VitePress 构建的在线阅读站点，发布到 G
 ## ✨ 主要特性
 
 - 📚 技术小册与电子书在线阅读：所有内容统一放在 `docs/books/` 下，按目录生成阅读路径。
-- 🧭 自动化导航：通过 VitePress 导航、侧边栏和页面目录提供清晰的章节浏览体验。
+- 🧭 自动化导航：顶部导航固定为「首页｜技术小册｜电子书｜文章收藏｜统计」，技术小册与电子书各收拢为一个下拉（按 genre 分组、每组最多 6 本，超出时给「查看全部」直达首页书架的对应筛选）；侧边栏与页面目录提供清晰的章节浏览体验。
 - 🗂️ 内容分类：`books.json` 使用 `category` 区分 `booklet` 技术小册和 `ebook` 电子书（来源类型，导入/校验依赖）；可选的 `genre` 字段决定展示分类（AI 与智能体 / 前端与调试 / 文学小说 / 历史人文等，注册表见 `docs/.vitepress/genres.ts`），顶部导航与首页分区按 `genre` 自动分组，缺省时按 `category` 兜底。
 - 🔎 本地搜索：使用 VitePress 内置 local search，支持站内内容检索。
 - 💬 评论讨论：章节页接入 Giscus，基于 GitHub Discussions 承载读者交流。
 - 🌓 主题切换：沿用 VitePress 深色/浅色模式，评论主题跟随系统偏好。
 - 🔤 字号调节：章节页右下角 A−/A+ 浮动控件（14–22px），localStorage 持久化，点击中间数字恢复默认。
 - 📊 阅读进度：章节顶栏进度条、预计阅读时长、书籍目录页进度；数据存 localStorage，无后端。
-- 📖 继续阅读：首页展示最近在读的章节卡片（复用章节阅读进度数据），一键回到上次位置；无记录时不显示。
+- 📖 最近在读：首页展示最近在读的最多 4 本书（复用章节阅读进度数据），卡片带本章进度与全书进度，一键回到上次位置；无记录时不显示。
+- 🗃️ 首页书架：全部书籍按「技术小册 / 电子书 / 文章收藏」分区、按 genre 分组展示；支持分区与分类筛选、书名/简介即时搜索、「最近在读优先 / 篇幅长短」排序，筛选状态同步到 URL 可直接分享；每张卡片显示章节数、预计时长与已读百分比。
+- ⭐ 本地收藏：书籍卡片右上角星标收藏（存 localStorage，无后端），「我的收藏」分区一键查看。
 - 📈 站点统计：独立 `/stats/` 页汇总各展示分类书籍数量、章节总数与预计阅读时长；顶部导航「统计」与首页底部均有入口。
 - 🧩 内容预处理：花括号转义与缺失资源占位卡在构建渲染阶段处理，构建不修改源 Markdown。
 - 🚀 自动部署：推送到 `main` 分支后通过 GitHub Actions 构建并发布到 GitHub Pages（增量发布 + 构建确定性）。
@@ -287,7 +289,7 @@ node scripts/verify-import.mjs <slug>    # 单书导入后自检
 
 - Markdown 文件夹导入默认写入 `category: "booklet"`，归入顶部导航的“技术小册”，首页技术小册数量自动更新。
 - EPUB 文件导入默认写入 `category: "ebook"`，归入顶部导航的“电子书”，首页电子书数量自动更新。
-- 展示分类（genre）与来源分类（category）相互独立：导入时可加 `--genre <key>` 直接指定（如 `--genre literature`），也可以之后在 `books.json` 手动补 `"genre"`；未指定的书会先落入兜底分组（技术小册下拉的“其他”、电子书的“电子书”栏），`verify-import` 会对非法 genre 报错。取值须是 `docs/.vitepress/genres-registry.mjs` 注册表里的 key。显式写了 genre 的书跨 category 生效（如 EPUB 来源的技术书可归入“技术小册”下拉的分组），首页统计与分区数字均按展示分组口径计算。
+- 展示分类（genre）与来源分类（category）相互独立：导入时可加 `--genre <key>` 直接指定（如 `--genre literature`），也可以之后在 `books.json` 手动补 `"genre"`；未指定的书会先落入「技术小册」或「电子书」下拉里的“其他”兜底分组，`verify-import` 会对非法 genre 报错。取值须是 `docs/.vitepress/genres-registry.mjs` 注册表里的 key。显式写了 genre 的书跨 category 生效（如 EPUB 来源的技术书可归入“技术小册”下拉的分组），首页统计与分区数字均按展示分组口径计算。
 
 完整说明见：[`.agents/skills/local-book-import/SKILL.md`](./.agents/skills/local-book-import/SKILL.md)
 

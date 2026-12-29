@@ -3,7 +3,7 @@ import footnote from 'markdown-it-footnote'
 import { existsSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { generateSidebar } from '../../scripts/generate-sidebar.mjs'
-import { groupBooks, FALLBACK } from './genres'
+import { buildNav } from './navCore.mjs'
 import { deterministicSearchIndex } from './deterministic-search-index.mjs'
 
 // 读取生成的侧边栏配置；若文件缺失（如 fresh clone 后未跑 prebuild），构建期兜底生成。
@@ -28,47 +28,10 @@ try {
   books = []
 }
 
-// 顶部导航由 genre 展示分类驱动（注册表见 ./genres.ts）：
-// - 「技术小册」合并为一个顶级项，下拉内按 genre 分组
-// - top 侧 genre（文学小说 / 历史人文 / …）各自独立成顶级下拉
-// - link 侧 genre（文章收藏等）为独立顶级直达栏；单本合辑不套一层同名下拉
-// 显式 genre 跨 category 生效；未归类的书按 category 兜底，保证新导入的书不丢入口。
-const bookLink = (book: { title: string; slug: string }) => ({
-  text: book.title,
-  link: `/books/${book.slug}/`,
-})
-
-const techGroups = groupBooks(books, 'group')
-const ebookGroups = groupBooks(books, 'top')
-const linkGroups = groupBooks(books, 'link')
-
-const nav: Array<any> = [{ text: '首页', link: '/' }]
-if (techGroups.length > 0) {
-  nav.push({
-    text: '技术小册',
-    items: techGroups.map(group => ({
-      text: group.genre ? `${group.genre.icon} ${group.genre.label}` : FALLBACK.group,
-      items: group.books.map(bookLink),
-    })),
-  })
-}
-for (const group of ebookGroups) {
-  nav.push({
-    text: group.genre ? group.genre.label : FALLBACK.top,
-    items: group.books.map(bookLink),
-  })
-}
-for (const group of linkGroups) {
-  const label = group.genre ? group.genre.label : '专栏'
-  if (group.books.length === 1) {
-    nav.push({ text: label, link: `/books/${group.books[0].slug}/` })
-  } else {
-    nav.push({ text: label, items: group.books.map(bookLink) })
-  }
-}
-
-// 统计页：目录式链接（docs/stats/index.md），与书籍 index 页的 /books/<slug>/ 同为 Pages 稳妥模式
-nav.push({ text: '统计', link: '/stats/' })
+// 顶部导航由 navCore.mjs 统一构建：
+// 「技术小册」与「电子书」各自收拢为单个顶级下拉，避免随分类/书籍增多撑爆顶栏；
+// 显式 genre 跨 category 生效，未归类的书按 category 兜底。
+const nav = buildNav(books)
 
 // 打断 {{ / }}，避免 VitePress 把 Markdown 正文里的双花括号当作 Vue 模板插值渲染。
 // 历史上由 scripts/escape-vitepress-braces.mjs 在 prebuild 阶段就地改写源文件实现，

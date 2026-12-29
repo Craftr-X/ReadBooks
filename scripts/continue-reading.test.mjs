@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { pickContinueTarget } from '../docs/.vitepress/theme/continueReadingCore.mjs'
+import { pickContinueTarget, pickRecentBooks } from '../docs/.vitepress/theme/continueReadingCore.mjs'
 
 // 构造一条进度记录；maxScrollRatio 决定状态：
 // >= 0.85 read，< 0.15 unread，其余 reading
@@ -62,4 +62,30 @@ test('isKnown also applies to the fallback pool', () => {
   }
   const target = pickContinueTarget(map, path => path.startsWith('/books/a/'))
   assert.equal(target.path, '/books/a/02')
+})
+
+test('pickRecentBooks aggregates by book, prefers reading chapter, orders by latest touch, and respects limit', () => {
+  const catalog = {
+    '/books/a/01': { slug: 'a', book: 'Book A', chapter: 'Ch 1' },
+    '/books/a/02': { slug: 'a', book: 'Book A', chapter: 'Ch 2' },
+    '/books/b/01': { slug: 'b', book: 'Book B', chapter: 'Ch 1' },
+    '/books/c/01': { slug: 'c', book: 'Book C', chapter: 'Ch 1' },
+    '/books/d/01': { slug: 'd', book: 'Book D', chapter: 'Ch 1' },
+  }
+  const map = {
+    '/books/a/01': p(0.45, 2000), // reading
+    '/books/a/02': p(0.95, 5000), // read newer -> latestAt=5000, but chapter picked stays reading 01
+    '/books/b/01': p(0.9, 4000), // read
+    '/books/c/01': p(0.05, 9000), // unread (<0.15) -> ignored
+    '/books/d/01': p(0.6, 3000), // reading
+    '/books/gone/01': p(0.5, 9999), // unknown -> ignored
+  }
+  const recent = pickRecentBooks(map, path => catalog[path], 2)
+  assert.equal(recent.length, 2)
+  assert.equal(recent[0].slug, 'a')
+  assert.equal(recent[0].path, '/books/a/01')
+  assert.equal(recent[0].status, 'reading')
+  assert.equal(recent[0].percent, 45)
+  assert.equal(recent[1].slug, 'b')
+  assert.equal(recent[1].status, 'read')
 })
