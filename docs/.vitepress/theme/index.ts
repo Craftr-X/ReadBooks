@@ -35,6 +35,13 @@ export default {
     installImageFallback()
     installImageZoom(router)
     installSidebarAutoExpand(router)
+    if (typeof window !== 'undefined') {
+      const prevAfterRouteChange = router.onAfterRouteChange
+      router.onAfterRouteChange = async (to) => {
+        await prevAfterRouteChange?.(to)
+        window.dispatchEvent(new CustomEvent('craftx:route-change'))
+      }
+    }
     // 访问量统计：挂在最后，保持 onAfterRouteChange 钩子链完整
     installVercount(router)
   }
