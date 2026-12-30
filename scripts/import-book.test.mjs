@@ -12,9 +12,13 @@ import {
   normalizeProseBlocks,
   numberedChapterLabel,
   parseArgs,
+  parseAuthor,
   parseNavDocToc,
   parseNcxToc,
   parseOpf,
+  parseTagsArg,
+  pickAuthor,
+  buildRegistryEntry,
   safeFileName,
   titleFileSegment,
   validateGenre,
@@ -222,6 +226,59 @@ test('validateGenre accepts registry keys and rejects unknown ones', () => {
     for (const key of keys) assert.ok(error.message.includes(key))
     return true
   })
+})
+
+test('parseArgs accepts --author and --tags and keeps other flags intact', () => {
+  const args = parseArgs(['./book', '--author', '韩寒', '--tags', '小说, 青春', '--genre', 'literature', '--dry-run'])
+  assert.equal(args.author, '韩寒')
+  assert.equal(args.tags, '小说, 青春')
+  assert.equal(args.genre, 'literature')
+  assert.equal(args.dryRun, true)
+})
+
+test('parseAuthor and parseTagsArg normalize input and reject empty values', () => {
+  assert.equal(parseAuthor(undefined), '')
+  assert.equal(parseAuthor('  韩寒  '), '韩寒')
+  assert.throws(() => parseAuthor('   '), /--author 不能为空/)
+
+  assert.deepEqual(parseTagsArg(undefined), [])
+  // 中英文逗号都认；去空项、去重、保持首次出现顺序
+  assert.deepEqual(parseTagsArg('心理学，认知, 心理学, 小说,'), ['心理学', '认知', '小说'])
+  assert.throws(() => parseTagsArg(' , ， '), /--tags 不能为空/)
+})
+
+test('pickAuthor prefers --author and falls back to the OPF creator', () => {
+  assert.equal(pickAuthor('韩寒', 'OPF 作者'), '韩寒')
+  assert.equal(pickAuthor('', '  OPF 作者  '), 'OPF 作者')
+  assert.equal(pickAuthor('', undefined), '')
+  assert.equal(pickAuthor('', 42), '')
+})
+
+test('buildRegistryEntry writes optional fields only when present', () => {
+  const base = { kind: 'markdown', slug: 'my-book', title: 'My Book', desc: '简介' }
+  assert.deepEqual(buildRegistryEntry(base), {
+    slug: 'my-book',
+    title: 'My Book',
+    desc: '简介',
+    category: 'booklet',
+  })
+  assert.deepEqual(
+    buildRegistryEntry({ ...base, kind: 'epub', genre: 'history', author: '黄仁宇', tags: ['历史', '明史'] }),
+    {
+      slug: 'my-book',
+      title: 'My Book',
+      desc: '简介',
+      category: 'ebook',
+      genre: 'history',
+      author: '黄仁宇',
+      tags: ['历史', '明史'],
+    },
+  )
+  // 空数组 / 空串不写 key
+  const empty = buildRegistryEntry({ ...base, genre: '', author: '', tags: [] })
+  assert.equal('genre' in empty, false)
+  assert.equal('author' in empty, false)
+  assert.equal('tags' in empty, false)
 })
 
 test('skips title-only prelude before the first NCX anchor', () => {

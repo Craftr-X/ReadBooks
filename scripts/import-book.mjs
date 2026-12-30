@@ -4,7 +4,7 @@ import { basename, dirname, extname, join, relative, resolve, sep } from 'path'
 import { inflateRawSync } from 'zlib'
 import { fileURLToPath } from 'url'
 import { updateSidebarForBook } from './generate-sidebar.mjs'
-import { readJson, walkMarkdown, sortMarkdown, writeJson } from './content-utils.mjs'
+import { readJson, walkMarkdown, sortMarkdown, writeJson, normalizeTags } from './content-utils.mjs'
 import { GENRES, genreKeys } from '../docs/.vitepress/genres-registry.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -22,6 +22,8 @@ function parseArgs(argv) {
     else if (arg === '--title') args.title = argv[++i]
     else if (arg === '--desc') args.desc = argv[++i]
     else if (arg === '--genre') args.genre = argv[++i]
+    else if (arg === '--author') args.author = argv[++i]
+    else if (arg === '--tags') args.tags = argv[++i]
     else if (arg === '--help' || arg === '-h') args.help = true
     else if (arg.startsWith('--')) throw new Error(`未知参数：${arg}`)
     else positionals.push(arg)
@@ -32,10 +34,11 @@ function parseArgs(argv) {
 
 function usage() {
   return [
-    '用法：node scripts/import-book.mjs <markdown-folder|book.epub> [--slug slug] [--title title] [--desc desc] [--genre key] [--force] [--dry-run]',
+    '用法：node scripts/import-book.mjs <markdown-folder|book.epub> [--slug slug] [--title title] [--desc desc] [--genre key] [--author author] [--tags "tag1,tag2"] [--force] [--dry-run]',
     '',
     '仅支持 Markdown 文件夹或 EPUB 文件。',
-    `--genre 为可选展示分类，取值：${genreKeys().join(' / ')}（注册表见 docs/.vitepress/genres-registry.mjs）`,
+    `--genre 为可选展示分类，取值：${genreKeys().join(' / ')}（注册表见 docs/.vitepress/genres-registry.mjs）。注册表已封顶，新书的新分类不要再加 genre：挂最接近的现有分类，细分主题用 --tags 标注。`,
+    '--author / --tags 为可选的作者与细分标签（标签用逗号分隔，中英文逗号都认）；EPUB 不传 --author 时默认取 OPF 里的作者。',
   ].join('\n')
 }
 
@@ -44,6 +47,45 @@ function validateGenre(genre) {
   if (!genre) return
   if (!GENRES.some(g => g.key === genre)) {
     throw new Error(`未知的展示分类 --genre ${genre}。可选值：${genreKeys().join(' / ')}`)
+  }
+}
+
+/** --author 规范化：去首尾空格；传了参数但为空时报错。未传返回空串 */
+function parseAuthor(author) {
+  if (author === undefined) return ''
+  const trimmed = String(author).trim()
+  if (!trimmed) throw new Error('--author 不能为空：请传入作者名，或去掉该参数')
+  return trimmed
+}
+
+/** --tags 解析：中英文逗号分隔，去空项并按首次出现顺序去重；传了参数但没有有效标签时报错 */
+function parseTagsArg(raw) {
+  if (raw === undefined) return []
+  const tags = normalizeTags(String(raw).split(/[,，]/))
+  if (tags.length === 0) {
+    throw new Error('--tags 不能为空：请用逗号分隔至少一个标签，如 --tags "心理学, 认知"')
+  }
+  return tags
+}
+
+/** EPUB 作者：显式 --author 优先，否则取 OPF 的 dc:creator */
+function pickAuthor(argsAuthor, opfCreator) {
+  const fromOpf = typeof opfCreator === 'string' ? opfCreator.trim() : ''
+  return argsAuthor || fromOpf
+}
+
+/** books.json 条目：可选字段（genre / author / tags）只在有值时写入 */
+function buildRegistryEntry(info) {
+  return {
+    slug: info.slug,
+    title: info.title,
+    desc: info.desc,
+    category: info.kind === 'epub' ? 'ebook' : 'booklet',
+    // 可选展示分类：未指定时不写 key，导航按 category 兜底
+    ...(info.genre ? { genre: info.genre } : {}),
+    // 可选作者与标签：承接 genre 之外的细分维度，未指定时不写 key
+    ...(info.author ? { author: info.author } : {}),
+    ...(info.tags && info.tags.length > 0 ? { tags: info.tags } : {}),
   }
 }
 
@@ -150,6 +192,8 @@ function detectMarkdownFolder(inputPath, args) {
     desc: args.desc || '',
     slug: slugify(args.slug || title || basename(inputPath)),
     genre: args.genre || '',
+    author: args.author || '',
+    tags: args.tags,
     chapterCount: chapters.length,
     warnings: [],
   }
@@ -518,6 +562,9 @@ function detectEpub(inputPath, args) {
     desc: args.desc || (opf.creator ? `作者：${opf.creator}` : ''),
     slug: slugify(args.slug || title),
     genre: args.genre || '',
+    // EPUB 不传 --author 时默认取 OPF 作者；Markdown 来源没有可用的作者信息
+    author: pickAuthor(args.author, opf.creator),
+    tags: args.tags,
     chapterCount: (() => {
       // 与 importEpub 的规划逻辑保持一致：锚点文件按锚点数拆分；有目录标题的
       // 文件各成一章；目录标题之后的无标题文件并入上一章（续写分片）；首个
@@ -763,6 +810,9 @@ function preview(info, targetDir) {
   console.log(`- slug：${info.slug}`)
   console.log(`- 章节数量：${info.chapterCount}`)
   console.log(`- 目标路径：${targetDir}`)
+  if (info.genre) console.log(`- 展示分类：${info.genre}`)
+  if (info.author) console.log(`- 作者：${info.author}`)
+  if (info.tags && info.tags.length > 0) console.log(`- 标签：${info.tags.join('、')}`)
   if (info.warnings.length > 0) {
     console.log('- 可疑项：')
     for (const warning of info.warnings) console.log(`  - ${warning}`)
@@ -774,14 +824,7 @@ function preview(info, targetDir) {
 function updateBooks(info) {
   const books = readJson(booksPath, [])
   const next = books.filter(book => book.slug !== info.slug)
-  next.push({
-    slug: info.slug,
-    title: info.title,
-    desc: info.desc,
-    category: info.kind === 'epub' ? 'ebook' : 'booklet',
-    // 可选展示分类：未指定时不写 key，导航按 category 兜底
-    ...(info.genre ? { genre: info.genre } : {}),
-  })
+  next.push(buildRegistryEntry(info))
   writeJson(booksPath, next)
 }
 
@@ -843,6 +886,9 @@ function main() {
 
   // dry-run 也校验：写错 genre 时快速失败，不等到真正写 books.json 才发现
   validateGenre(args.genre)
+  // author / tags 的参数问题同理，dry-run 阶段就快速失败
+  args.author = parseAuthor(args.author)
+  args.tags = parseTagsArg(args.tags)
 
   const inputPath = resolve(args.input)
   if (!existsSync(inputPath)) throw new Error(`输入路径不存在：${inputPath}`)
@@ -888,6 +934,10 @@ function main() {
 export {
   parseArgs,
   validateGenre,
+  parseAuthor,
+  parseTagsArg,
+  pickAuthor,
+  buildRegistryEntry,
   lintFixBook,
   cleanTitle,
   decodeHtml,

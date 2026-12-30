@@ -24,6 +24,10 @@ export interface BookEntry {
   desc?: string
   category?: 'booklet' | 'ebook'
   genre?: string
+  /** 可选作者：首页书架搜索会匹配 */
+  author?: string
+  /** 可选细分标签（已去重、去空格）：genre 封顶后承接新书的新分类 */
+  tags?: string[]
 }
 
 export interface GenreGroup {

@@ -328,14 +328,14 @@ onBeforeUnmount(() => {
 
         <div class="shelf-controls">
           <div class="shelf-search">
-            <label for="shelf-search-input" class="sr-only">搜索书名或简介</label>
+            <label for="shelf-search-input" class="sr-only">搜索书名、作者、标签或简介</label>
             <span class="shelf-search-icon" aria-hidden="true">🔍</span>
             <input
               id="shelf-search-input"
               v-model="searchQuery"
               type="search"
               class="shelf-search-input"
-              placeholder="筛选书名或简介…"
+              placeholder="筛选书名、作者、标签或简介…"
               autocomplete="off"
               @input="syncUrlFromState"
               @keydown="handleSearchKeydown"

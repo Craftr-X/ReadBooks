@@ -1,6 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { extractImages, findSourceHtmlLinks } from './verify-import.mjs'
+import { extractImages, findSourceHtmlLinks, findTagsProblem } from './verify-import.mjs'
+
+test('findTagsProblem accepts normalized tag lists and describes every invalid shape', () => {
+  assert.equal(findTagsProblem(['心理学', '认知']), null)
+  assert.equal(findTagsProblem('心理学'), 'tags must be an array, got string')
+  assert.equal(findTagsProblem([]), 'tags must not be empty')
+  assert.equal(findTagsProblem(['心理学', '']), 'tags must contain only non-empty strings')
+  assert.equal(findTagsProblem(['心理学', 42]), 'tags must contain only non-empty strings')
+  assert.equal(findTagsProblem(['心理学', ' 心理学 ']), 'tags must be trimmed and unique')
+  assert.equal(findTagsProblem(['心理学', '心理学']), 'tags must be trimmed and unique')
+})
 
 test('findSourceHtmlLinks ignores external https URLs ending in .html', () => {
   // Government whitepaper references cited in a bibliography must not be

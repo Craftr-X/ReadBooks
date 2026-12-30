@@ -39,7 +39,7 @@ description: 导入本地技术小册或 EPUB 电子书到本站（导入 / impo
 npm run import:book -- <输入路径> --slug <slug> --title "<书名>" --desc "<简介>" --dry-run
 ```
 
-重点核对输出里的书名、slug、章节数、目标路径和可疑项。展示分类用可选 `--genre <key>` 直接指定（注册表：`docs/.vitepress/genres-registry.mjs`，写错 key 直接报错）；不传则先落 category 兜底分组，之后可在 `books.json` 手动补。
+重点核对输出里的书名、slug、章节数、目标路径和可疑项。展示分类用可选 `--genre <key>` 直接指定（注册表：`docs/.vitepress/genres-registry.mjs`，写错 key 直接报错）；不传则先落 category 兜底分组，之后可在 `books.json` 手动补。**注册表已封顶，新书的新分类不要再加 `genre`**：挂最接近的现有分类，细分主题用 `--tags "<标签1>,<标签2>"` 标注；作者用 `--author "<作者>"`（EPUB 不传时默认取 OPF 作者）。
 
 ### 2. 正式导入
 
@@ -85,7 +85,7 @@ npm run check:deadlinks                        # 全站 0 死链
 
 ## 登记契约
 
-- `books.json` 条目：稳定的小写 kebab-case `slug`、清晰的 `title`、一句 `desc`、正确的 `category`（`booklet`=Markdown 文件夹，`ebook`=EPUB，除非用户另有说明）；可选 `genre` 必须是注册表 key。
+- `books.json` 条目：稳定的小写 kebab-case `slug`、清晰的 `title`、一句 `desc`、正确的 `category`（`booklet`=Markdown 文件夹，`ebook`=EPUB，除非用户另有说明）；可选 `genre` 必须是注册表 key；可选 `author` 为非空字符串，可选 `tags` 为去空格、去重后的非空字符串数组（首页书架搜索会匹配它们）。`--force` 重新导入会整体替换该条目，`--genre` / `--author` / `--tags` 要一并带上。
 - `docs/books/<slug>/index.md` + 数字编号章节文件（如 `01-开篇.md`），文件名可读有序。
 - `index.md` 必须有 `## 目录` 块链接全部章节；`generate:sidebar`（prebuild 里跑）幂等刷新它，保留手写的显示文本与章节顺序——不要手改其中的章节链接。
 - 章节页渲染为正常 VitePress Markdown（不是裸 EPUB HTML 片段）；保留有意义的标题让右侧页面大纲工作；不要在章节页禁用 `aside`（书的 `index.md` 可以 `aside: false`）。
