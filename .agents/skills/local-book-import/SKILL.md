@@ -39,7 +39,7 @@ description: 导入本地技术小册或 EPUB 电子书到本站（导入 / impo
 npm run import:book -- <输入路径> --slug <slug> --title "<书名>" --desc "<简介>" --dry-run
 ```
 
-重点核对输出里的书名、slug、章节数、目标路径和可疑项。展示分类用可选 `--genre <key>` 直接指定（注册表：`docs/.vitepress/genres-registry.mjs`，写错 key 直接报错）；不传则先落 category 兜底分组，之后可在 `books.json` 手动补。**注册表已封顶，新书的新分类不要再加 `genre`**：挂最接近的现有分类，细分主题用 `--tags "<标签1>,<标签2>"` 标注；作者用 `--author "<作者>"`（EPUB 不传时默认取 OPF 作者）。
+重点核对输出里的书名、slug、章节数、目标路径和可疑项。展示分类用可选 `--genre <key>` 直接指定（注册表：`docs/.vitepress/genres-registry.mjs`，写错 key 直接报错）；不传则先落 category 兜底分组，之后可在 `books.json` 手动补。**注册表原则上不再扩充：只有某主题攒到 3 本以上、且现有分类都装不下时才新增 `genre`**（确需新增时同步调大 `scripts/genres-registry.test.mjs` 里的上限）；放不进的书挂最接近的现有分类，细分主题用 `--tags "<标签1>,<标签2>"` 标注；作者用 `--author "<作者>"`（EPUB 不传时默认取 OPF 作者）。
 
 ### 2. 正式导入
 

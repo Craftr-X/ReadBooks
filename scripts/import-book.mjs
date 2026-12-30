@@ -37,7 +37,7 @@ function usage() {
     '用法：node scripts/import-book.mjs <markdown-folder|book.epub> [--slug slug] [--title title] [--desc desc] [--genre key] [--author author] [--tags "tag1,tag2"] [--force] [--dry-run]',
     '',
     '仅支持 Markdown 文件夹或 EPUB 文件。',
-    `--genre 为可选展示分类，取值：${genreKeys().join(' / ')}（注册表见 docs/.vitepress/genres-registry.mjs）。注册表已封顶，新书的新分类不要再加 genre：挂最接近的现有分类，细分主题用 --tags 标注。`,
+    `--genre 为可选展示分类，取值：${genreKeys().join(' / ')}（注册表见 docs/.vitepress/genres-registry.mjs）。注册表原则上不再扩充（某主题攒够 3 本且现有分类都装不下才新增）：挂最接近的现有分类，细分主题用 --tags 标注。`,
     '--author / --tags 为可选的作者与细分标签（标签用逗号分隔，中英文逗号都认）；EPUB 不传 --author 时默认取 OPF 里的作者。',
   ].join('\n')
 }

@@ -5,7 +5,7 @@
 ## 项目速览
 
 - VitePress 在线阅读站。`docs/` 是站点源码目录：首页 `docs/index.md`，书籍在 `docs/books/<slug>/`（每本书一个 `index.md` + 编号章节文件），配置与主题在 `docs/.vitepress/`，静态资源在 `docs/public/`，辅助脚本在 `scripts/`。
-- `books.json` 是唯一书籍注册表。`category` 只表示来源类型（`booklet`=Markdown 文件夹 / `ebook`=EPUB）；展示分组由可选的 `genre` 决定，注册表在 `docs/.vitepress/genres-registry.mjs`。`genre` 注册表已封顶 10 个、不再新增（`scripts/genres-registry.test.mjs` 守住上限）：新书主题放不进现有分类时挂最接近的 `genre`，细分主题用可选的 `author` / `tags` 承接（导入参数 `--author` / `--tags`，首页书架搜索会匹配）。
+- `books.json` 是唯一书籍注册表。`category` 只表示来源类型（`booklet`=Markdown 文件夹 / `ebook`=EPUB）；展示分组由可选的 `genre` 决定，注册表在 `docs/.vitepress/genres-registry.mjs`。`genre` 注册表原则上不再扩充：只有某主题攒到 3 本以上、且现有分类都装不下时才新增（`scripts/genres-registry.test.mjs` 守住当前 10 个的上限，确需新增时同步调大）；放不进的书挂最接近的 `genre`，细分主题用可选的 `author` / `tags` 承接（导入参数 `--author` / `--tags`，首页书架搜索会匹配）。
 - `sidebar-generated.json` 与 `content-stats.json` 是 prebuild 生成的 gitignore 产物：不手改、不提交。`sidebar-generated.json` 缺失时 `config.mts` 会兜底重建。
 - `dist/`、依赖、缓存、日志、IDE 文件不手动编辑、不入库。
 
