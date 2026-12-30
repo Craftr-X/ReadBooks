@@ -8,7 +8,7 @@
 
 import { groupBooks, FALLBACK } from './genres-registry.mjs'
 
-export const NAV_MAX_BOOKS_PER_GROUP = 6
+export const NAV_MAX_BOOKS_PER_GROUP = 3
 
 const bookLink = book => ({
   text: book.title,
