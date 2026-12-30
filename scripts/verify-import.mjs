@@ -18,7 +18,7 @@ import { join, resolve, dirname, relative } from 'node:path';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { collectLeafItems } from './generate-sidebar.mjs';
-import { collectMarkdownFiles } from './content-utils.mjs';
+import { collectMarkdownFiles, normalizeTags } from './content-utils.mjs';
 import { genreKeys } from '../docs/.vitepress/genres-registry.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -198,6 +198,20 @@ function verify(slug, options = {}) {
         results.push(pass('books.json genre valid'));
       }
     }
+    // 5d. Author, if present, is a non-empty string
+    if (bookEntry.author !== undefined) {
+      if (typeof bookEntry.author !== 'string' || bookEntry.author.trim() === '') {
+        results.push(fail('books.json author valid', `Invalid author: ${JSON.stringify(bookEntry.author)} (expected non-empty string)`));
+      } else {
+        results.push(pass('books.json author valid'));
+      }
+    }
+    // 5e. Tags, if present, is a non-empty array of trimmed, unique strings
+    if (bookEntry.tags !== undefined) {
+      const problem = findTagsProblem(bookEntry.tags);
+      if (problem) results.push(fail('books.json tags valid', problem));
+      else results.push(pass('books.json tags valid'));
+    }
   }
 
   // 6. sidebar-generated.json contains this slug
@@ -360,6 +374,24 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (failed > 0) {
     process.exit(1);
   }
+}
+
+/**
+ * 校验 books.json 条目的 tags：必须是非空字符串数组，且每项已去空格、无重复。
+ * 返回问题描述；合法时返回 null。抽成导出的纯函数便于 node --test 直测。
+ */
+export function findTagsProblem(tags) {
+  if (!Array.isArray(tags)) return `tags must be an array, got ${tags === null ? 'null' : typeof tags}`;
+  if (tags.length === 0) return 'tags must not be empty';
+  if (tags.some(t => typeof t !== 'string' || t.trim() === '')) {
+    return 'tags must contain only non-empty strings';
+  }
+  // normalizeTags 会去空格、去重：结果与原数组不一致说明有未修剪或重复的标签
+  const normalized = normalizeTags(tags);
+  if (normalized.length !== tags.length || normalized.some((t, i) => t !== tags[i])) {
+    return 'tags must be trimmed and unique';
+  }
+  return null;
 }
 
 export { verify, findSourceHtmlLinks };

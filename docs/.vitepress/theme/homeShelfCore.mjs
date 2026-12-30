@@ -199,7 +199,7 @@ export function isGroupedView(state) {
 /**
  * 按 side、genre、搜索词、排序方式过滤并排序书籍列表。
  *
- * @param {Array<{ slug: string, title: string, desc?: string, category?: string, genre?: string }>} books
+ * @param {Array<{ slug: string, title: string, desc?: string, category?: string, genre?: string, author?: string, tags?: string[] }>} books
  * @param {{ side?: string, genre?: string, q?: string, sort?: string }} state
  * @param {{ statsBooks?: Record<string, { readingMinutes?: number }>, progressBySlug?: Record<string, { lastUpdatedAt: number, percent: number }>, favoriteSlugs?: Set<string> | string[] }} [context]
  */
@@ -232,7 +232,9 @@ export function filterAndSortBooks(books, state, context = {}) {
 
     if (tokens.length > 0) {
       const genreLabel = GENRE_BY_KEY.get(resolved.genreKey)?.label || ''
-      const haystack = `${book.title} ${book.desc || ''} ${book.slug} ${genreLabel}`.toLowerCase()
+      // author / tags 是可选的细分维度：搜索框能按作者名、标签命中
+      const tagsText = Array.isArray(book.tags) ? book.tags.join(' ') : ''
+      const haystack = `${book.title} ${book.desc || ''} ${book.slug} ${genreLabel} ${book.author || ''} ${tagsText}`.toLowerCase()
       if (!tokens.every(t => haystack.includes(t))) continue
     }
     indexed.push({ book, index: i })

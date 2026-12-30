@@ -142,6 +142,31 @@ test('isGroupedView returns true only when side!=favorites, genre=all, q empty, 
   assert.equal(isGroupedView({ side: 'all', genre: 'all', q: '', sort: 'shortest' }), false)
 })
 
+test('filterAndSortBooks matches author and tags in the search haystack', () => {
+  const books = [
+    {
+      slug: 'courage',
+      title: '被讨厌的勇气',
+      desc: '阿德勒心理学入门',
+      category: 'ebook',
+      genre: 'cognition',
+      author: '岸见一郎',
+      tags: ['心理学', '阿德勒'],
+    },
+    { slug: 'plain', title: '没有元数据的书', desc: '普通简介', category: 'ebook', genre: 'cognition' },
+  ]
+  const state = { side: 'all', genre: 'all', q: '', sort: 'default' }
+  const search = q => filterAndSortBooks(books, { ...state, q }).map(b => b.slug)
+
+  assert.deepEqual(search('岸见一郎'), ['courage'])
+  assert.deepEqual(search('心理学'), ['courage'])
+  // 多词 AND：作者 + 标签
+  assert.deepEqual(search('岸见一郎 阿德勒'), ['courage'])
+  assert.deepEqual(search('岸见一郎 普通'), [])
+  // 没有元数据的书不受影响
+  assert.deepEqual(search(''), ['courage', 'plain'])
+})
+
 test('favorites side filters by favoriteSlugs and combines with query and sort', () => {
   assert.deepEqual(parseShelfQuery('?side=favorites&genre=history', SAMPLE_BOOKS), {
     side: 'favorites',

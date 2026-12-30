@@ -33,6 +33,21 @@ export function writeJson(file, value) {
 }
 
 /**
+ * 规范化 books.json 的 tags 列表：只保留非空字符串，去首尾空格，按首次出现顺序去重。
+ * 非数组输入返回空数组。导入器解析 --tags 与 verify-import 校验 books.json 共用。
+ */
+export function normalizeTags(raw) {
+  if (!Array.isArray(raw)) return []
+  const out = []
+  for (const item of raw) {
+    if (typeof item !== 'string') continue
+    const tag = item.trim()
+    if (tag && !out.includes(tag)) out.push(tag)
+  }
+  return out
+}
+
+/**
  * 递归收集目录下所有 .md 文件（大小写不敏感），排除 index.md。
  * 目录不存在时返回 out（空数组）。
  */
