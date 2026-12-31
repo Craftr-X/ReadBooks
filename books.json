@@ -4,321 +4,603 @@
     "title": "Claude Code 企业级全链路开发实战",
     "desc": "一个人用 Claude Code 造一个简版 Dify",
     "category": "booklet",
-    "genre": "ai"
+    "genre": "ai",
+    "author": "Robert",
+    "tags": [
+      "Claude Code",
+      "AI 编程",
+      "全栈开发",
+      "架构设计"
+    ]
   },
   {
     "slug": "claude-code-legacy",
     "title": "Claude Code 企业级老项目改造实战",
     "desc": "用 AI 重构遗留代码的实战指南",
     "category": "booklet",
-    "genre": "ai"
+    "genre": "ai",
+    "author": "Robert",
+    "tags": [
+      "Claude Code",
+      "AI 编程",
+      "代码重构",
+      "遗留系统"
+    ]
   },
   {
     "slug": "mysql-running",
     "title": "MySQL 是怎样运行的",
     "desc": "从根儿上理解 MySQL",
     "category": "booklet",
-    "genre": "backend"
+    "genre": "backend",
+    "author": "小孩子4919",
+    "tags": [
+      "MySQL",
+      "InnoDB",
+      "数据库原理",
+      "索引"
+    ]
   },
   {
     "slug": "typescript-intro",
     "title": "TypeScript 入门教程",
     "desc": "从 JavaScript 到 TypeScript 的第一步",
     "category": "booklet",
-    "genre": "frontend"
+    "genre": "frontend",
+    "author": "林不渡",
+    "tags": [
+      "TypeScript",
+      "类型系统",
+      "前端入门"
+    ]
   },
   {
     "slug": "typescript-advanced",
     "title": "TypeScript 全面进阶指南",
     "desc": "深入理解 TypeScript 类型系统",
     "category": "booklet",
-    "genre": "frontend"
+    "genre": "frontend",
+    "author": "林不渡",
+    "tags": [
+      "TypeScript",
+      "类型编程",
+      "工程实践"
+    ]
   },
   {
     "slug": "low-code-platform",
     "title": "从 0 打造通用型低代码产品",
     "desc": "低代码平台架构与实现",
     "category": "booklet",
-    "genre": "devops"
+    "genre": "devops",
+    "author": "言萧凡_CookieBoty",
+    "tags": [
+      "低代码",
+      "可视化搭建",
+      "前端工程"
+    ]
   },
   {
     "slug": "cicd-guide",
     "title": "从 0 到 1 实现一套 CI/CD 流程",
     "desc": "Jenkins + Kubernetes 持续集成部署",
     "category": "booklet",
-    "genre": "devops"
+    "genre": "devops",
+    "author": "王圣松",
+    "tags": [
+      "CI/CD",
+      "Jenkins",
+      "Kubernetes",
+      "自动化部署"
+    ]
   },
   {
     "slug": "redis7",
     "title": "说透 Redis 7",
     "desc": "深度解析 Redis 核心原理与实战",
     "category": "booklet",
-    "genre": "backend"
+    "genre": "backend",
+    "author": "杨四正",
+    "tags": [
+      "Redis",
+      "缓存",
+      "源码分析",
+      "C 语言"
+    ]
   },
   {
     "slug": "chrome-devtools",
     "title": "你不知道的 Chrome 调试技巧",
     "desc": "提升前端调试效率的实用技巧",
     "category": "booklet",
-    "genre": "frontend"
+    "genre": "frontend",
+    "author": "dendoink",
+    "tags": [
+      "Chrome DevTools",
+      "前端调试",
+      "浏览器"
+    ]
   },
   {
     "slug": "docker-guide",
     "title": "开发者必备的 Docker 实践指南",
     "desc": "容器化技术从入门到实践",
     "category": "booklet",
-    "genre": "devops"
+    "genre": "devops",
+    "author": "有明",
+    "tags": [
+      "Docker",
+      "容器化",
+      "部署"
+    ]
   },
   {
     "slug": "programmer-essential",
     "title": "程序员的必修课",
     "desc": "计算机基础与编程素养",
     "category": "booklet",
-    "genre": "career"
+    "genre": "career",
+    "author": "奔波儿灞取经",
+    "tags": [
+      "计算机基础",
+      "数据结构与算法",
+      "架构设计",
+      "软技能"
+    ]
   },
   {
     "slug": "career-guide",
     "title": "程序员职业小白书",
     "desc": "如何规划和经营你的职业",
     "category": "booklet",
-    "genre": "career"
+    "genre": "career",
+    "author": "Easy",
+    "tags": [
+      "职业规划",
+      "职业发展",
+      "程序员成长"
+    ]
   },
   {
     "slug": "wechat-miniprogram",
     "title": "微信小程序开发入门",
     "desc": "从 0 到 1 实现天气小程序",
     "category": "booklet",
-    "genre": "frontend"
+    "genre": "frontend",
+    "tags": [
+      "微信小程序",
+      "云开发",
+      "实战项目"
+    ]
   },
   {
     "slug": "build-agent-harness",
     "title": "从0开始构建AgentHarness",
     "desc": "从零开始构建 Agent Harness 的完整指南",
     "category": "booklet",
-    "genre": "ai"
+    "genre": "ai",
+    "author": "Tony Bai",
+    "tags": [
+      "AI Agent",
+      "LLM 应用",
+      "架构设计"
+    ]
   },
   {
     "slug": "money-dog",
     "title": "小狗钱钱",
     "desc": "作者：[德] 博多·舍费尔",
     "category": "ebook",
-    "genre": "finance"
+    "genre": "finance",
+    "author": "博多·舍费尔",
+    "tags": [
+      "理财入门",
+      "财商",
+      "个人成长"
+    ]
   },
   {
     "slug": "rich-dad-poor-dad",
     "title": "富爸爸穷爸爸",
     "desc": "全球最佳财商教育系列",
     "category": "ebook",
-    "genre": "finance"
+    "genre": "finance",
+    "author": "罗伯特·清崎、莎伦·莱希特",
+    "tags": [
+      "财商",
+      "理财思维",
+      "投资"
+    ]
   },
   {
     "slug": "ai-model-beauty",
     "title": "AI 大模型之美",
     "desc": "大语言模型与生成式 AI 应用实战",
     "category": "booklet",
-    "genre": "ai"
+    "genre": "ai",
+    "author": "徐文浩",
+    "tags": [
+      "大语言模型",
+      "Prompt 工程",
+      "AI 应用"
+    ]
   },
   {
     "slug": "renzhi-juexing",
     "title": "认知觉醒",
     "desc": "开启自我改变的原动力",
     "category": "ebook",
-    "genre": "cognition"
+    "genre": "cognition",
+    "author": "周岭",
+    "tags": [
+      "认知",
+      "自我提升",
+      "个人成长",
+      "元认知"
+    ]
   },
   {
     "slug": "renzhi-qudong",
     "title": "认知驱动",
     "desc": "作者：周岭",
     "category": "ebook",
-    "genre": "cognition"
+    "genre": "cognition",
+    "author": "周岭",
+    "tags": [
+      "认知",
+      "自我提升",
+      "个人成长",
+      "行动力"
+    ]
   },
   {
     "slug": "xuehui-tiwen",
     "title": "学会提问",
     "desc": "批判性思维入门经典，原书第12版",
     "category": "ebook",
-    "genre": "cognition"
+    "genre": "cognition",
+    "author": "尼尔·布朗、斯图尔特·基利",
+    "tags": [
+      "批判性思维",
+      "逻辑思维",
+      "思维方法"
+    ]
   },
   {
     "slug": "xiangtu-zhongguo",
     "title": "乡土中国（修订本）",
     "desc": "作者：费孝通",
     "category": "ebook",
-    "genre": "history"
+    "genre": "history",
+    "author": "费孝通",
+    "tags": [
+      "社会学",
+      "中国乡土社会",
+      "学术经典"
+    ]
   },
   {
     "slug": "jibing-yuanli",
     "title": "疾病原理",
     "desc": "中医基础理论与疾病成因解析",
     "category": "ebook",
-    "genre": "cognition"
+    "genre": "cognition",
+    "tags": [
+      "中医",
+      "阴阳五行",
+      "经络"
+    ]
   },
   {
     "slug": "technology-career-guide",
     "title": "技术人求职指南",
     "desc": "技术人求职全流程指南，从市场认知到入职抉择，助你优雅从容地杀出重围",
     "category": "booklet",
-    "genre": "career"
+    "genre": "career",
+    "author": "竹子爱熊猫",
+    "tags": [
+      "求职",
+      "面试",
+      "简历",
+      "职业发展"
+    ]
   },
   {
     "slug": "wuhui-zhuizong",
     "title": "无悔追踪",
     "desc": "作者：张策",
     "category": "ebook",
-    "genre": "literature"
+    "genre": "literature",
+    "author": "张策",
+    "tags": [
+      "长篇小说",
+      "公安题材",
+      "悬疑"
+    ]
   },
   {
     "slug": "yi-ri-wei-jian",
     "title": "以日为鉴",
     "desc": "作者：分析师Boden",
     "category": "ebook",
-    "genre": "history"
+    "genre": "history",
+    "author": "分析师Boden",
+    "tags": [
+      "日本",
+      "社会观察",
+      "随笔"
+    ]
   },
   {
     "slug": "mingchao-naxieshier",
     "title": "明朝那些事儿",
     "desc": "作者：当年明月",
     "category": "ebook",
-    "genre": "history"
+    "genre": "history",
+    "author": "当年明月",
+    "tags": [
+      "明朝",
+      "历史通俗读物",
+      "中国史"
+    ]
   },
   {
     "slug": "wosuo-lijie-de-shenghuo",
     "title": "我所理解的生活",
     "desc": "作者：韩寒",
     "category": "ebook",
-    "genre": "literature"
+    "genre": "literature",
+    "author": "韩寒",
+    "tags": [
+      "杂文",
+      "随笔",
+      "社会评论"
+    ]
   },
   {
     "slug": "sanzhongmen",
     "title": "三重门",
     "desc": "作者：韩寒",
     "category": "ebook",
-    "genre": "literature"
+    "genre": "literature",
+    "author": "韩寒",
+    "tags": [
+      "长篇小说",
+      "青春文学",
+      "校园"
+    ]
   },
   {
     "slug": "1988",
     "title": "1988：我想和这个世界谈谈",
     "desc": "作者：韩寒",
     "category": "ebook",
-    "genre": "literature"
+    "genre": "literature",
+    "author": "韩寒",
+    "tags": [
+      "长篇小说",
+      "公路小说",
+      "当代文学"
+    ]
   },
   {
     "slug": "xingfu-de-fangfa",
     "title": "幸福的方法",
     "desc": "哈佛大学最受欢迎的幸福课，作者：[美] 泰勒・本-沙哈尔",
     "category": "ebook",
-    "genre": "cognition"
+    "genre": "cognition",
+    "author": "泰勒·本-沙哈尔",
+    "tags": [
+      "积极心理学",
+      "幸福感",
+      "心理学"
+    ]
   },
   {
     "slug": "yizuo-chengchi",
     "title": "一座城池",
     "desc": "作者：韩寒",
     "category": "ebook",
-    "genre": "literature"
+    "genre": "literature",
+    "author": "韩寒",
+    "tags": [
+      "长篇小说",
+      "青春文学",
+      "黑色幽默"
+    ]
   },
   {
     "slug": "ta-de-guo",
     "title": "他的国",
     "desc": "作者：韩寒",
     "category": "ebook",
-    "genre": "literature"
+    "genre": "literature",
+    "author": "韩寒",
+    "tags": [
+      "长篇小说",
+      "讽刺小说",
+      "当代文学"
+    ]
   },
   {
     "slug": "shidai-sanbuqu",
     "title": "时代三部曲",
     "desc": "作者：王小波，收录《黄金时代》《白银时代》《青铜时代》",
     "category": "ebook",
-    "genre": "literature"
+    "genre": "literature",
+    "author": "王小波",
+    "tags": [
+      "中篇小说",
+      "当代文学",
+      "黑色幽默"
+    ]
   },
   {
     "slug": "yun-zhong-ren",
     "title": "云中人",
     "desc": "作者：路内，《少年巴比伦》作者的首部悬疑推理长篇",
     "category": "ebook",
-    "genre": "literature"
+    "genre": "literature",
+    "author": "路内",
+    "tags": [
+      "长篇小说",
+      "悬疑",
+      "青春"
+    ]
   },
   {
     "slug": "wanli-shiwunian",
     "title": "万历十五年",
     "desc": "黄仁宇经典史学著作，以万历朝为切面剖析明代政治制度与社会运行逻辑",
     "category": "ebook",
-    "genre": "history"
+    "genre": "history",
+    "author": "黄仁宇",
+    "tags": [
+      "明史",
+      "历史学",
+      "制度史"
+    ]
   },
   {
     "slug": "how-to-not-die-alone",
     "title": "如何避免孤独终老",
     "desc": "行为科学家洛根·尤里的寻爱指南：用科学方法避开择偶陷阱，找到并留住真爱",
     "category": "ebook",
-    "genre": "cognition"
+    "genre": "cognition",
+    "author": "洛根·尤里",
+    "tags": [
+      "亲密关系",
+      "行为科学",
+      "爱情"
+    ]
   },
   {
     "slug": "attached",
     "title": "关系的重建",
     "desc": "成人依恋科学经典：读懂自己与伴侣的依恋风格，重建亲密关系",
     "category": "ebook",
-    "genre": "cognition"
+    "genre": "cognition",
+    "author": "阿米尔·莱文、蕾切尔·赫尔勒",
+    "tags": [
+      "依恋理论",
+      "亲密关系",
+      "心理学"
+    ]
   },
   {
     "slug": "xialiu-shehui",
     "title": "下流社会：一个新社会阶层的出现",
     "desc": "观察日本中产阶层分化为「上流」与「下流」的社会学经典，作者：[日] 三浦展",
     "category": "ebook",
-    "genre": "history"
+    "genre": "history",
+    "author": "三浦展",
+    "tags": [
+      "社会学",
+      "日本社会",
+      "阶层"
+    ]
   },
   {
     "slug": "bei-taoyan-de-yongqi",
     "title": "被讨厌的勇气：“自我启发之父”阿德勒的哲学课",
     "desc": "岸见一郎、古贺史健对话体呈现阿德勒心理学：一切烦恼皆来自人际关系，获得被讨厌的勇气",
     "category": "ebook",
-    "genre": "cognition"
+    "genre": "cognition",
+    "author": "岸见一郎、古贺史健",
+    "tags": [
+      "阿德勒心理学",
+      "自我启发",
+      "心理学"
+    ]
   },
   {
     "slug": "feibaoli-goutong",
     "title": "非暴力沟通",
     "desc": "马歇尔·卢森堡经典之作：观察、感受、需要、请求四要素，让爱与理解融入生活",
     "category": "ebook",
-    "genre": "cognition"
+    "genre": "cognition",
+    "author": "马歇尔·卢森堡",
+    "tags": [
+      "沟通",
+      "人际关系",
+      "非暴力沟通"
+    ]
   },
   {
     "slug": "articles",
     "title": "文章收藏",
     "desc": "知乎等平台看到的好文章，随手收录",
     "category": "booklet",
-    "genre": "articles"
+    "genre": "articles",
+    "tags": [
+      "文章合集",
+      "知乎",
+      "随笔"
+    ]
   },
   {
     "slug": "jingying-weilai",
     "title": "经营未来",
     "desc": "韩国前总统李明博自传：从贫困少年到现代集团CEO、首尔市长、总统的成长与经营人生",
     "category": "ebook",
-    "genre": "history"
+    "genre": "history",
+    "author": "李明博",
+    "tags": [
+      "自传",
+      "商业管理",
+      "韩国"
+    ]
   },
   {
     "slug": "zhishen-shinei",
     "title": "置身事内：中国政府与经济发展",
     "desc": "兰小欢：从微观机制到宏观现象，解读中国政府在经济发展中的角色",
     "category": "ebook",
-    "genre": "history"
+    "genre": "history",
+    "author": "兰小欢",
+    "tags": [
+      "中国经济",
+      "地方政府",
+      "财政"
+    ]
   },
   {
     "slug": "junshen-zhengquan",
     "title": "军绅政权：近代中国的军阀时期",
     "desc": "陈志让著。北洋军阀史研究的经典著作，分析军绅政权的形成及军阀时期社会的变迁，讨论政治的离心力、派系斗争、宪法与传统、财政与军费等问题。",
     "category": "booklet",
-    "genre": "history"
+    "genre": "history",
+    "author": "陈志让",
+    "tags": [
+      "北洋军阀",
+      "中国近代史",
+      "政治史"
+    ]
   },
   {
     "slug": "zhongguo-jindaishi",
     "title": "中国近代史（彩图增订本）",
     "desc": "蒋廷黻著。以近代化为主线，讲述鸦片战争以来近百年中国应对西方冲击、探索民族复兴的历程；中华书局彩图增订本，附九篇史学专论与彩色历史图片。",
     "category": "ebook",
-    "genre": "history"
+    "genre": "history",
+    "author": "蒋廷黻",
+    "tags": [
+      "中国近代史",
+      "近代化",
+      "学术经典"
+    ]
   },
   {
     "slug": "xinhai-yaohuang-de-zhongguo",
     "title": "辛亥：摇晃的中国",
     "desc": "张鸣著。以大历史和小历史相结合的笔法，从武昌起义前后的关键人物、政治博弈、社会百态与经济运作切入，全景还原1911年辛亥革命前后摇晃的中国。",
     "category": "ebook",
-    "genre": "history"
+    "genre": "history",
+    "author": "张鸣",
+    "tags": [
+      "辛亥革命",
+      "中国近代史",
+      "微观史"
+    ]
   }
 ]
